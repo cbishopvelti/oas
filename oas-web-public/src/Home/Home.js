@@ -1,4 +1,6 @@
-import { Link } from "react-router-dom"
+import { Link, useOutletContext } from "react-router-dom"
+import { Box } from "@mui/material"
+import { NextTraining } from "./NextTraining"
 import { useQuery, gql } from "@apollo/client"
 import { get } from 'lodash';
 import { Fragment } from "react";
@@ -16,12 +18,33 @@ export const Home = () => {
       }
       public_config_config {
         content,
-        credits
+        credits,
+        show_next_training
+      }
+      public_next_training {
+        id,
+        where,
+        address,
+        latitude,
+        longitude,
+        when,
+        start_time,
+        full,
+        price,
+        attendance_id
       }
     }
-  `)
+  `, {
+    // The price depends on who is logged in
+    fetchPolicy: "cache-and-network"
+  })
+  const [{ enableBooking }] = useOutletContext();
+  const nextTraining = get(data, "public_config_config.show_next_training") && get(data, "public_next_training");
 
-  return <div>
+  // The next training sits to the right of the content, and below it when
+  // the page is too narrow for both.
+  return <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3, alignItems: "flex-start" }}>
+  <Box sx={{ flex: "1 1 320px", minWidth: 0 }}>
     <h1>Oxfordshire Acro Society</h1>
     <p>This is the virtual home of the Oxfordshire Acro Society.</p>
     <p>If you are joining for the first time, please go to “register” in the menu and sign up. You can come to 3 sessions as a temporary member before you must become a full member, full membership for this season runs until the 31st of October and is 12 GBP. Please register <Link to="/register">here</Link></p>
@@ -41,5 +64,9 @@ export const Home = () => {
       }
       return `${index == 0 ? '' : ', '}${quantity} token${quantity != 1 ? 's' : ''} cost${quantity == 1 ? 's' : ''} ${value * quantity} GBP`
     })}. Tokens are non refundable and expire after {get(data, 'public_config_tokens.token_expiry_days', 'loading')} days, but they can be transferred to other members.</p>}
-  </div>
+  </Box>
+  {nextTraining && <Box sx={{ flex: { xs: "1 1 100%", md: "0 0 420px" }, minWidth: 0, maxWidth: "100%" }}>
+    <NextTraining training={nextTraining} enableBooking={enableBooking} />
+  </Box>}
+  </Box>
 }

@@ -22,6 +22,7 @@ defmodule OasWeb.Schema.SchemaConfig do
     field :gocardless_account_id, :string
     field :credits, :boolean
     field :backup_recipient, :string
+    field :show_next_training, :boolean
   end
 
   object :config_llm do
@@ -34,6 +35,7 @@ defmodule OasWeb.Schema.SchemaConfig do
     field :enable_booking, :boolean
     field :content, :string
     field :credits, :boolean
+    field :show_next_training, :boolean
   end
 
   object :public_config_llm do
@@ -150,11 +152,12 @@ defmodule OasWeb.Schema.SchemaConfig do
     field :save_config_content, :config_config do
       arg :bacs, non_null(:string)
       arg :content, non_null(:string)
+      arg :show_next_training, :boolean
       resolve fn _, args, _ ->
         result = from(cc in Oas.Config.Config, select: cc)
         |> Oas.Repo.one
         |> Ecto.Changeset.cast(args, [
-          :bacs, :content
+          :bacs, :content, :show_next_training
         ], empty_values: [[], ""])
         |> Oas.Repo.update
         |> OasWeb.Schema.SchemaUtils.handle_error
