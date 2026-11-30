@@ -75,7 +75,7 @@ export const NextTraining = ({ training, enableBooking, user, userLoading, refet
       </Box>
       <Box sx={{ mt: 1, display: "flex", alignItems: "center", gap: 2 }}>
         {price && <Box sx={{ fontSize: "1.25rem", fontWeight: "bold" }} data-testid="next-training-price">{price}</Box>}
-        {training.attendance_id && !undoUntil && <Box sx={{ color: "success.main" }}>Attending</Box>}
+        {training.attendance_id && !undoUntil && <Button disabled={true} color="success" sx={{ marginLeft: "auto" }}>Attending</Button>}
         {undoUntil && <Box sx={{ marginLeft: "auto" }}>
           <UndoButton
             key={training.attendance_id}
@@ -86,19 +86,15 @@ export const NextTraining = ({ training, enableBooking, user, userLoading, refet
             onClick={onUndo}
           >Undo</UndoButton>
         </Box>}
-        {!training.attendance_id && training.full && <Box sx={{ color: "text.secondary" }}>Full</Box>}
+        {!training.attendance_id && training.full && <Button disabled={true} sx={{ marginLeft: "auto" }}>Full</Button>}
         {enableBooking && !training.attendance_id && !training.full && user && <Button
           onClick={onAttend}
           disabled={loading}
-          variant="contained"
           color="success"
-          size="small"
           sx={{ marginLeft: "auto" }}>Attend</Button>}
         {enableBooking && !training.full && loggedOut && <Button
           href={loginUrl}
-          variant="contained"
           color="success"
-          size="small"
           sx={{ marginLeft: "auto" }}>Login / Register</Button>}
       </Box>
       {errors.length > 0 && <FormHelperText error={true} sx={{ textAlign: "right" }}>{errors.join(" ")}</FormHelperText>}
