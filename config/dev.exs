@@ -1,7 +1,7 @@
 import Config
 
 config :oas, Oas.Repo,
-  database: "dbs/oas-2026-03-18T23_00_30.114603Z.db",
+  database: "dbs/oas-2026-11-11T13_05_32.629582Z.db",
   backup_database: "./dbs/sqlite-backup",
   # log: :debug
   log: false
