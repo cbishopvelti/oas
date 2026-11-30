@@ -117,7 +117,6 @@ const PlaceCard = ({ name, address, query }) => {
     </Stack>
     {qrOpen && <Box sx={{ mt: 1, textAlign: "center" }} data-testid="venue-qr">
       <QRCode value={url} size={160} />
-      <Box sx={{ fontSize: "0.75rem" }}>Scan with your phone's camera to open the map</Box>
     </Box>}
   </Box>
 }
