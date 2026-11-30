@@ -1,8 +1,8 @@
-import { Box, Button, FormHelperText } from '@mui/material';
+import { Box, Button, FormHelperText, Link, Stack } from '@mui/material';
 import { useState } from 'react';
 import { useMutation, gql } from '@apollo/client';
 import moment from 'moment';
-import { VenueMap, mapQuery } from '../Bookings/VenueMap';
+import { VenueMap, mapQuery, mapUrl, addressLine, CopyAddress, MapQrCode, ShareMap } from '../Bookings/VenueMap';
 import { canUndo } from '../Bookings/Bookings';
 import { UndoButton } from '../Bookings/UndoButton';
 
@@ -57,7 +57,9 @@ export const NextTraining = ({ training, enableBooking, user, userLoading, refet
     : null;
 
   // A venue with neither an address nor a pin has no map
-  const hasMap = !!mapQuery(training);
+  const query = mapQuery(training);
+  const hasMap = !!query;
+  const address = addressLine(training.address);
 
   return <Box
     component="aside"
@@ -71,7 +73,20 @@ export const NextTraining = ({ training, enableBooking, user, userLoading, refet
     }}>
     <Box sx={{ p: 2 }}>
       <Box sx={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.08em", color: "text.secondary" }}>Next event</Box>
-      <Box component="h2" sx={{ m: 0, mt: 0.5, fontSize: "1.5rem" }}>{training.where}</Box>
+      {/* The venue name, linked to Google Maps, with the copy, QR code and
+          share buttons, as on My Bookings */}
+      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", mt: 0.5, flexWrap: "wrap" }}>
+        <Box component="h2" sx={{ m: 0, mr: 0.5, fontSize: "1.5rem" }}>
+          {hasMap ? <Link
+            href={mapUrl(query)}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={address || "Open in Google Maps"}>{training.where}</Link> : training.where}
+        </Box>
+        {hasMap && address && <CopyAddress address={address} />}
+        {hasMap && <MapQrCode name={training.where} query={query} />}
+        {hasMap && <ShareMap name={training.where} address={address} query={query} />}
+      </Stack>
       <Box sx={{ mt: 1 }}>
         {moment(training.when).format("dddd D MMMM")}
         {training.start_time && `, ${moment(training.start_time, "HH:mm:ss").format("HH:mm")}`}
