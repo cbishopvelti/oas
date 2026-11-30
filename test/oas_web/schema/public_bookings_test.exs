@@ -9,7 +9,7 @@ defmodule OasWeb.Schema.PublicBookingsTest do
   @query """
   query {
     public_bookings {
-      id where when start_time full price
+      id where address latitude longitude when start_time full price
       attendance_id inserted_by_member_id inserted_at booking_cutoff
     }
   }
@@ -84,6 +84,22 @@ defmodule OasWeb.Schema.PublicBookingsTest do
     # A visitor sees the price of booking one event on its own, as a new member
     assert Decimal.equal?(Decimal.new(bookings[ctx.bundle1.id]["price"]), Decimal.new("5"))
     assert Decimal.equal?(Decimal.new(bookings[ctx.bundle2.id]["price"]), Decimal.new("5"))
+  end
+
+  test "returns the venue's address and coordinates when set", ctx do
+    booking = run()[ctx.plain.id]
+    assert booking["address"] == nil
+    assert booking["latitude"] == nil
+    assert booking["longitude"] == nil
+
+    ctx.venue
+    |> Ecto.Changeset.change(address: "1 High Street, Oxford", latitude: 51.752, longitude: -1.2577)
+    |> Repo.update!()
+
+    booking = run()[ctx.plain.id]
+    assert booking["address"] == "1 High Street, Oxford"
+    assert booking["latitude"] == 51.752
+    assert booking["longitude"] == -1.2577
   end
 
   test "shows nothing about members' bookings, but shows when an event is full", ctx do

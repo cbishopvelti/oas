@@ -76,6 +76,18 @@ defmodule Oas.Trainings.TrainingWhereTime do
 
   def local_today(), do: local_date(DateTime.utc_now())
 
+  # Whether an event's start time has passed. `start_time` is the event's own
+  # or its venue's for that day; an event with none hasn't started.
+  def started?(training, start_time, now \\ DateTime.utc_now())
+  def started?(_training, nil, _now), do: false
+  def started?(training, start_time, now) do
+    DateTime.before?(starts_at(training, start_time), now)
+  end
+
+  # When an event starts, as a UTC DateTime, or nil when it has no start time
+  def starts_at(_training, nil), do: nil
+  def starts_at(training, start_time), do: local_to_utc(training.when, start_time)
+
   def get_booking_cutoff_2(training, training_where_time) do
     training_where_time = training_where_time || %{}
 

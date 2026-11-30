@@ -3,7 +3,7 @@ import { get, has } from 'lodash'
 import { useMutation, gql, useQuery } from "@apollo/client"
 import { useState, useEffect } from "react"
 import { Box, Stack, Alert, TextField,
-  FormControl, Button, Typography,
+  FormControl, Button, FormControlLabel, Switch, FormHelperText, Typography,
   Table, TableBody, TableCell, TableHead, TableRow
 } from "@mui/material"
 import { useOutletContext } from "react-router-dom"
@@ -33,6 +33,7 @@ export const ConfigContent = () => {
       config_config{
         content
         bacs
+        show_next_training
       }
       config_content_variables {
         name
@@ -51,8 +52,8 @@ export const ConfigContent = () => {
   }, [gqlData])
 
   const [saveConfig, {error}] = useMutation(gql`
-    mutation($content: String!, $bacs: String!) {
-      save_config_content(content: $content, bacs: $bacs) {
+    mutation($content: String!, $bacs: String!, $show_next_training: Boolean) {
+      save_config_content(content: $content, bacs: $bacs, show_next_training: $show_next_training) {
         id
       }
     }
@@ -64,7 +65,10 @@ export const ConfigContent = () => {
     try {
       await saveConfig({
         variables: {
-          ...data
+          ...data,
+          content: get(data, "content") || "",
+          bacs: get(data, "bacs") || "",
+          show_next_training: !!get(data, "show_next_training")
         }
       })
 
@@ -104,6 +108,16 @@ export const ConfigContent = () => {
             error={has(errors, "content")}
             helperText={get(errors, 'content', []). join(" ")}
             />
+      </FormControl>
+      <FormControl fullWidth sx={{mb: 2}}>
+        <FormControlLabel
+          control={
+            <Switch
+              checked={get(data, 'show_next_training', false) || false}
+              onChange={onChange({formData: data, setFormData: setData, key: 'show_next_training', isCheckbox: true})}/>
+          }
+          label="Show next event on home page" />
+        <FormHelperText>Shows the next upcoming event beside the home page content, with its venue, price and a map.</FormHelperText>
       </FormControl>
       <FormControl fullWidth>
         <Button onClick={save}>Save</Button>

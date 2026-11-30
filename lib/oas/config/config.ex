@@ -15,6 +15,7 @@ defmodule Oas.Config.Config do
     field :gocardless_account_id, :string
     field :credits, :boolean
     field :backup_recipient, :string
+    field :show_next_training, :boolean
 
     timestamps()
   end
