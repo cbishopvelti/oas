@@ -13,7 +13,7 @@ import { useOutletContext, redirect, useNavigate } from 'react-router-dom';
 import { UndoButton } from './UndoButton';
 import { CreditWarning } from './CreditWarning';
 import { parseErrors } from '../Members/MembershipForm';
-import { VenueMap, CopyAddress, mapQuery } from './VenueMap';
+import { VenueMap, CopyAddress, mapQuery, addressLine } from './VenueMap';
 
 // When the member's booking can be undone until, or false
 export const canUndo = ({
@@ -49,29 +49,29 @@ export const canUndo = ({
 
 // The venue name, linked to Google Maps when it has an address or a pin, with
 // buttons to copy the address and to show the map in the row below.
-const Where = ({ training, open, onToggle }) => {
+const Where = ({ training, open, onToggle, indent }) => {
   const query = mapQuery(training);
-  const address = (training.address || "").trim();
+  const address = addressLine(training.address);
 
   if (!query) {
-    return training.where;
+    // Keeps the names lined up when other rows have a chevron
+    return indent ? <Box sx={{ pl: "34px" }}>{training.where}</Box> : training.where;
   }
   return <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+    <IconButton
+      size="small"
+      title={open ? "Hide map" : "Show map"}
+      aria-label={open ? "Hide map" : "Show map"}
+      aria-expanded={open}
+      onClick={onToggle}>
+      {open ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
+    </IconButton>
     <Link
       href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`}
       target="_blank"
       rel="noopener noreferrer"
       title={address || "Open in Google Maps"}>{training.where}</Link>
     {address && <CopyAddress address={address} />}
-    <IconButton
-      size="small"
-      title={open ? "Hide map" : "Show map"}
-      aria-label={open ? "Hide map" : "Show map"}
-      aria-expanded={open}
-      onClick={onToggle}
-      sx={{ marginLeft: "auto !important" }}>
-      {open ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
-    </IconButton>
   </Stack>
 }
 
@@ -211,6 +211,7 @@ export const Bookings = () => {
               <Where
                 training={training}
                 open={open}
+                indent={get(data, "user_bookings", []).some((training) => mapQuery(training))}
                 onToggle={() => setMapOpen((mapOpen) => ({...mapOpen, [training.id]: !mapOpen[training.id]}))} />
             </TableCell>
             <TableCell sx={{width: "20%"}}>{training.when}</TableCell>
