@@ -1,5 +1,5 @@
-import { Box, Button } from '@mui/material';
-import { Link } from 'react-router-dom';
+import { Box, Button, FormHelperText } from '@mui/material';
+import { useMutation, gql } from '@apollo/client';
 import moment from 'moment';
 import { VenueMap } from '../Bookings/VenueMap';
 
@@ -11,7 +11,27 @@ const credits = (amount) => {
 
 // The next upcoming training: where it is, when, what it costs the visitor
 // and a map of the venue.
-export const NextTraining = ({ training, enableBooking }) => {
+export const NextTraining = ({ training, enableBooking, user, userLoading, refetch }) => {
+  const loggedOut = !user && userLoading === false;
+  const loginUrl = `${process.env.REACT_APP_SERVER_URL}/members/log_in?callback_path=${encodeURIComponent("/")}&callback_domain=public_url`;
+
+  // Books the training, as Attend does on My Bookings
+  const [attendMutation, { error, loading }] = useMutation(gql`
+    mutation($training_id: Int!) {
+      user_add_attendance(training_id: $training_id) {
+        success
+      }
+    }
+  `, {
+    // The error is shown below the button
+    onError: () => {}
+  });
+  const onAttend = async () => {
+    await attendMutation({ variables: { training_id: training.id } });
+    refetch();
+  }
+  const errors = (error?.graphQLErrors || []).map(({ message }) => message);
+
   const price = training.price !== null && training.price !== undefined && !isNaN(Number(training.price))
     ? credits(Number(training.price))
     : null;
@@ -37,14 +57,21 @@ export const NextTraining = ({ training, enableBooking }) => {
         {price && <Box sx={{ fontSize: "1.25rem", fontWeight: "bold" }} data-testid="next-training-price">{price}</Box>}
         {training.attendance_id && <Box sx={{ color: "success.main" }}>Attending</Box>}
         {!training.attendance_id && training.full && <Box sx={{ color: "text.secondary" }}>Full</Box>}
-        {enableBooking && !training.attendance_id && !training.full && <Button
-          component={Link}
-          to="/bookings"
+        {enableBooking && !training.attendance_id && !training.full && user && <Button
+          onClick={onAttend}
+          disabled={loading}
           variant="contained"
           color="success"
           size="small"
-          sx={{ marginLeft: "auto" }}>Book</Button>}
+          sx={{ marginLeft: "auto" }}>Attend</Button>}
+        {enableBooking && !training.full && loggedOut && <Button
+          href={loginUrl}
+          variant="contained"
+          color="success"
+          size="small"
+          sx={{ marginLeft: "auto" }}>Login / Register</Button>}
       </Box>
+      {errors.length > 0 && <FormHelperText error={true} sx={{ textAlign: "right" }}>{errors.join(" ")}</FormHelperText>}
     </Box>
     <Box sx={{ flex: "1 1 auto", minHeight: 250 }}>
       <VenueMap

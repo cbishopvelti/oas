@@ -7,7 +7,7 @@ import { Fragment } from "react";
 
 
 export const Home = () => {
-  const {data} = useQuery(gql`
+  const {data, refetch} = useQuery(gql`
     query {
       public_config_tokens {
         token_expiry_days,
@@ -38,7 +38,7 @@ export const Home = () => {
     // The price depends on who is logged in
     fetchPolicy: "cache-and-network"
   })
-  const [{ enableBooking }] = useOutletContext();
+  const [{ enableBooking, user, userLoading }] = useOutletContext();
   const nextTraining = get(data, "public_config_config.show_next_training") && get(data, "public_next_training");
 
   // The next training sits to the right of the content, each taking half
@@ -66,7 +66,12 @@ export const Home = () => {
     })}. Tokens are non refundable and expire after {get(data, 'public_config_tokens.token_expiry_days', 'loading')} days, but they can be transferred to other members.</p>}
   </Box>
   {nextTraining && <Box sx={{ flex: { xs: "1 1 100%", md: "1 1 0" }, minWidth: 0, maxWidth: "100%", position: { md: "sticky" }, top: { md: 16 } }}>
-    <NextTraining training={nextTraining} enableBooking={enableBooking} />
+    <NextTraining
+      training={nextTraining}
+      enableBooking={enableBooking}
+      user={user}
+      userLoading={userLoading}
+      refetch={refetch} />
   </Box>}
   </Box>
 }
