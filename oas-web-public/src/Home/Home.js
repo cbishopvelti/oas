@@ -1,4 +1,4 @@
-import { Link, useOutletContext, useNavigate } from "react-router-dom"
+import { useOutletContext, useNavigate } from "react-router-dom"
 import { Box } from "@mui/material"
 import { NextTraining } from "./NextTraining"
 import { useQuery, gql } from "@apollo/client"
@@ -98,7 +98,6 @@ export const Home = () => {
   <Box sx={{ flex: { xs: "1 1 100%", md: "1 1 0" }, minWidth: 0 }}>
     <h1>Oxfordshire Acro Society</h1>
     <p>This is the virtual home of the Oxfordshire Acro Society.</p>
-    <p>If you are joining for the first time, please go to “register” in the menu and sign up. You can come to 3 sessions as a temporary member before you must become a full member, full membership for this season runs until the 31st of October and is 12 GBP. Please register <Link to="/register">here</Link></p>
 
     <div onClick={onContentClick} dangerouslySetInnerHTML={{ __html: get(data, "public_config_config.content", "")}}>
     </div>
