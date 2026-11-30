@@ -1,10 +1,9 @@
-import { lazy, Suspense, useState, useEffect } from 'react';
-import { Box, Tabs, Tab, IconButton, Link, Stack } from '@mui/material';
+import { useState, useEffect, useRef } from 'react';
+import { Box, IconButton, Link, Stack } from '@mui/material';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckIcon from '@mui/icons-material/Check';
-
-// Only loaded when someone opens the OpenStreetMap tab
-const OsmMap = lazy(() => import('./OsmMap'));
+import FullscreenIcon from '@mui/icons-material/Fullscreen';
+import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
 
 // What a venue's map is centred on: the pin when it has one, otherwise its
 // address. Null when the venue has neither.
@@ -86,49 +85,51 @@ const PlaceCard = ({ name, address, query }) => <Box sx={{
     sx={{ fontSize: "0.875rem" }}>Open in Google Maps</Link>
 </Box>
 
-const MAP_TAB_KEY = "oas-venue-map";
-const rememberedTab = () => {
-  try {
-    return window.localStorage.getItem(MAP_TAB_KEY) === "osm" ? "osm" : "google";
-  } catch (error) {
-    return "google";
-  }
-}
-
-// A venue's map, with a tab for Google Maps and one for OpenStreetMap
+// A venue on Google Maps
 export const VenueMap = ({ name, address, latitude, longitude }) => {
-  const [tab, setTab] = useState(rememberedTab);
   const query = mapQuery({ address, latitude, longitude });
+  const frame = useRef(null);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setFullscreen(!!frame.current && document.fullscreenElement === frame.current);
+    }
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
+  }, []);
+
   if (!query) {
     return null;
   }
 
-  const changeTab = (event, value) => {
-    setTab(value);
-    try {
-      window.localStorage.setItem(MAP_TAB_KEY, value);
-    } catch (error) {
-      // Only a convenience
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else if (frame.current?.requestFullscreen) {
+      frame.current.requestFullscreen().catch(() => {});
     }
   }
 
-  return <Box sx={{ display: "flex", flexDirection: "column", height: 400 }}>
-    <Tabs value={tab} onChange={changeTab} aria-label="Map">
-      <Tab value="google" label="Google Maps" />
-      <Tab value="osm" label="OpenStreetMap" />
-    </Tabs>
-    <Box sx={{ position: "relative", flex: 1, minHeight: 0 }}>
-      <PlaceCard name={name} address={(address || "").trim()} query={query} />
-      {tab === "osm" && <Suspense fallback={null}>
-        <OsmMap address={(address || "").trim()} latitude={latitude} longitude={longitude} />
-      </Suspense>}
-      {tab === "google" && <iframe
-        title={`Map of ${name}`}
-        src={`https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=16&output=embed`}
-        style={{ border: 0, width: "100%", height: "100%", display: "block" }}
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        allowFullScreen />}
-    </Box>
+  return <Box ref={frame} sx={{ position: "relative", height: fullscreen ? "100%" : 350, backgroundColor: "#fff" }}>
+    <PlaceCard name={name} address={(address || "").trim()} query={query} />
+    <iframe
+      title={`Map of ${name}`}
+      src={`https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=16&output=embed`}
+      style={{ border: 0, width: "100%", height: "100%", display: "block" }}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      allowFullScreen />
+    {document.fullscreenEnabled && <IconButton
+      title={fullscreen ? "Exit full screen" : "Full screen"}
+      aria-label={fullscreen ? "Exit full screen" : "Full screen"}
+      onClick={toggleFullscreen}
+      sx={{
+        position: "absolute", top: 8, right: 8, zIndex: 1001,
+        backgroundColor: "#fff", color: "#333", boxShadow: 2,
+        "&:hover": { backgroundColor: "#eee" }
+      }}>
+      {fullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
+    </IconButton>}
   </Box>
 }
