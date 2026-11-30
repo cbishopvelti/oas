@@ -41,10 +41,10 @@ export const Home = () => {
   const [{ enableBooking }] = useOutletContext();
   const nextTraining = get(data, "public_config_config.show_next_training") && get(data, "public_next_training");
 
-  // The next training sits to the right of the content, and below it when
-  // the page is too narrow for both.
-  return <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3, alignItems: "flex-start" }}>
-  <Box sx={{ flex: "1 1 320px", minWidth: 0 }}>
+  // The next training sits to the right of the content, each taking half
+  // the width, and below it on a narrow page.
+  return <Box sx={{ display: "flex", flexWrap: { xs: "wrap", md: "nowrap" }, gap: 3, alignItems: "flex-start" }}>
+  <Box sx={{ flex: { xs: "1 1 100%", md: "1 1 0" }, minWidth: 0 }}>
     <h1>Oxfordshire Acro Society</h1>
     <p>This is the virtual home of the Oxfordshire Acro Society.</p>
     <p>If you are joining for the first time, please go to “register” in the menu and sign up. You can come to 3 sessions as a temporary member before you must become a full member, full membership for this season runs until the 31st of October and is 12 GBP. Please register <Link to="/register">here</Link></p>
@@ -65,7 +65,7 @@ export const Home = () => {
       return `${index == 0 ? '' : ', '}${quantity} token${quantity != 1 ? 's' : ''} cost${quantity == 1 ? 's' : ''} ${value * quantity} GBP`
     })}. Tokens are non refundable and expire after {get(data, 'public_config_tokens.token_expiry_days', 'loading')} days, but they can be transferred to other members.</p>}
   </Box>
-  {nextTraining && <Box sx={{ flex: { xs: "1 1 100%", md: "0 0 420px" }, minWidth: 0, maxWidth: "100%", position: { md: "sticky" }, top: { md: 16 } }}>
+  {nextTraining && <Box sx={{ flex: { xs: "1 1 100%", md: "1 1 0" }, minWidth: 0, maxWidth: "100%", position: { md: "sticky" }, top: { md: 16 } }}>
     <NextTraining training={nextTraining} enableBooking={enableBooking} />
   </Box>}
   </Box>
