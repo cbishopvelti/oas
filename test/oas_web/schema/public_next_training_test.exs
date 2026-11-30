@@ -140,8 +140,15 @@ defmodule OasWeb.Schema.PublicNextTrainingTest do
     next = as_member.()
     assert Decimal.equal?(Decimal.new(next["price"]), Decimal.new("3"))
     assert next["attendance_id"] != nil
+    # Enough to offer Undo, as My Bookings does
+    assert next["inserted_by_member_id"] == member.id
+    assert next["inserted_at"] != nil
+    assert next["booking_cutoff"] != nil
     # Nobody else is told about the booking
-    assert run()["public_next_training"]["attendance_id"] == nil
+    public = run()["public_next_training"]
+    assert public["attendance_id"] == nil
+    assert public["inserted_by_member_id"] == nil
+    assert public["inserted_at"] == nil
   end
 
   test "does not depend on booking being turned on", ctx do

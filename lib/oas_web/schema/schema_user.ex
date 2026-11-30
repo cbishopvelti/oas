@@ -302,17 +302,26 @@ defmodule OasWeb.Schema.SchemaUser do
       limit: 1
     ) |> Oas.Repo.one
 
-    case attendance do
+    price = case attendance do
       %{credit: %{amount: amount}} ->
-        %{attendance_id: attendance.id, price: Decimal.abs(amount) |> Decimal.to_string()}
+        Decimal.abs(amount) |> Decimal.to_string()
       _ ->
-        price = case Oas.Pricing.CalcAttendance.calculate_price(training, member, distribution_mode: :remaining) do
+        case Oas.Pricing.CalcAttendance.calculate_price(training, member, distribution_mode: :remaining) do
           {:error, _} -> nil
           [{_training, amount} | _] -> Decimal.to_string(amount)
         end
-
-        %{attendance_id: attendance && attendance.id, price: price}
     end
+
+    training_where_time = Oas.Trainings.TrainingWhereTime.find_training_where_time(training, training.training_where.training_where_time)
+
+    # What the page needs to offer Undo, as on My Bookings
+    %{
+      price: price,
+      attendance_id: attendance && attendance.id,
+      inserted_by_member_id: attendance && attendance.inserted_by_member_id,
+      inserted_at: attendance && attendance.inserted_at,
+      booking_cutoff: Oas.Trainings.TrainingWhereTime.get_booking_cutoff(attendance && attendance.inserted_at, training, training_where_time)
+    }
   end
 
   # What a visitor who isn't logged in may see of an event: the event itself

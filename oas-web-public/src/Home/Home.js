@@ -31,7 +31,11 @@ export const Home = () => {
         start_time,
         full,
         price,
-        attendance_id
+        attendance_id,
+        inserted_by_member_id,
+        inserted_at,
+        booking_cutoff,
+        commitment
       }
     }
   `, {

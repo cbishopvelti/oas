@@ -1,7 +1,10 @@
 import { Box, Button, FormHelperText } from '@mui/material';
+import { useState } from 'react';
 import { useMutation, gql } from '@apollo/client';
 import moment from 'moment';
 import { VenueMap } from '../Bookings/VenueMap';
+import { canUndo } from '../Bookings/Bookings';
+import { UndoButton } from '../Bookings/UndoButton';
 
 // "5 Credits", "1 Credit", "4.50 Credits"
 const credits = (amount) => {
@@ -30,7 +33,24 @@ export const NextTraining = ({ training, enableBooking, user, userLoading, refet
     await attendMutation({ variables: { training_id: training.id } });
     refetch();
   }
-  const errors = (error?.graphQLErrors || []).map(({ message }) => message);
+  const [undoMutation, { error: undoError }] = useMutation(gql`
+    mutation($attendance_id: Int!) {
+      user_undo_attendance(attendance_id: $attendance_id) {
+        success
+      }
+    }
+  `, {
+    onError: () => {}
+  });
+  const onUndo = async () => {
+    await undoMutation({ variables: { attendance_id: training.attendance_id } });
+    refetch();
+  }
+  const errors = [...(error?.graphQLErrors || []), ...(undoError?.graphQLErrors || [])].map(({ message }) => message);
+
+  // Re-rendered by the Undo button when its time runs out
+  const [state, setState] = useState({ update: 0 });
+  const undoUntil = !!user && !!training.attendance_id && canUndo({ user })(training);
 
   const price = training.price !== null && training.price !== undefined && !isNaN(Number(training.price))
     ? credits(Number(training.price))
@@ -55,7 +75,17 @@ export const NextTraining = ({ training, enableBooking, user, userLoading, refet
       </Box>
       <Box sx={{ mt: 1, display: "flex", alignItems: "center", gap: 2 }}>
         {price && <Box sx={{ fontSize: "1.25rem", fontWeight: "bold" }} data-testid="next-training-price">{price}</Box>}
-        {training.attendance_id && <Box sx={{ color: "success.main" }}>Attending</Box>}
+        {training.attendance_id && !undoUntil && <Box sx={{ color: "success.main" }}>Attending</Box>}
+        {undoUntil && <Box sx={{ marginLeft: "auto" }}>
+          <UndoButton
+            key={training.attendance_id}
+            refetch={refetch}
+            expires={undoUntil}
+            state={state}
+            setState={setState}
+            onClick={onUndo}
+          >Undo</UndoButton>
+        </Box>}
         {!training.attendance_id && training.full && <Box sx={{ color: "text.secondary" }}>Full</Box>}
         {enableBooking && !training.attendance_id && !training.full && user && <Button
           onClick={onAttend}
