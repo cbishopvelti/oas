@@ -29,13 +29,16 @@ const validPosition = (latitude, longitude) => {
 }
 const samePosition = (a, b) => !!a && !!b && a.lat === b.lat && a.lng === b.lng;
 
+// The address on one line, as the maps search for it
+const addressQuery = (address) => address.split(/\s*\n\s*/).map((line) => line.trim().replace(/,$/, "")).filter(Boolean).join(", ");
+
 // What the Google map is centred on: the pin when there is one, otherwise the address.
 const mapQuery = ({ address, latitude, longitude }) => {
   const position = validPosition(latitude, longitude);
   if (position) {
     return `${position.lat},${position.lng}`;
   }
-  return hasValue(address) ? address.trim() : null;
+  return hasValue(address) ? addressQuery(address) : null;
 }
 
 // Waits for typing to stop so the map isn't reloaded on every key press
@@ -106,7 +109,7 @@ const OsmMap = ({ address, latitude, longitude, editing, onMove }) => {
   const position = validPosition(latitude, longitude);
   const lat = position?.lat;
   const lng = position?.lng;
-  const lookup = useDebounced(position || !hasValue(address) ? null : address.trim(), 700);
+  const lookup = useDebounced(position || !hasValue(address) ? null : addressQuery(address), 700);
 
   useEffect(() => {
     const element = container.current;
@@ -397,6 +400,8 @@ export const VenueLocation = ({ formData, setFormData, errors, saved }) => {
       <TextField
         id="address"
         label="Address"
+        multiline
+        minRows={3}
         value={address}
         onChange={(event) => setValues({ address: event.target.value })}
         InputLabelProps={{

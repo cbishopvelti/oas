@@ -14,6 +14,8 @@ defmodule Oas.Geocode do
 
   @spec lookup(String.t()) :: {:ok, {float(), float()}} | :error
   def lookup(address) do
+    # A multi-line address is looked up as one line
+    address = address |> String.split(~r/\s*\n\s*/, trim: true) |> Enum.join(", ")
     {module, function} = Application.get_env(:oas, :geocoder, {__MODULE__, :google})
     apply(module, function, [address])
   end
