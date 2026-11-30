@@ -46,6 +46,11 @@ const copyText = async (text) => {
   }
 }
 
+// The icons are drawn on a 24px grid. At the small 20px size, in the default
+// mid grey, their fine lines fall between pixels and look blurred, so they
+// are shown at 24px in the text colour.
+const iconButtonSx = { color: "text.primary" };
+
 export const CopyAddress = ({ address }) => {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -67,10 +72,11 @@ export const CopyAddress = ({ address }) => {
 
   return <IconButton
     size="small"
+    sx={iconButtonSx}
     title={copied ? "Copied" : `Copy address: ${address}`}
     aria-label={copied ? "Address copied" : "Copy address"}
     onClick={onClick}>
-    {copied ? <CheckIcon fontSize="small" color="success" /> : <ContentCopyIcon fontSize="small" />}
+    {copied ? <CheckIcon color="success" /> : <ContentCopyIcon />}
   </IconButton>
 }
 
@@ -107,8 +113,8 @@ export const ShareMap = ({ name, address, query }) => {
   }
 
   const label = copied ? "Map link copied" : (canShare ? "Share" : "Copy map link");
-  return <IconButton size="small" title={label} aria-label={label} onClick={onClick}>
-    {copied ? <CheckIcon fontSize="small" color="success" /> : <ShareIcon fontSize="small" />}
+  return <IconButton size="small" sx={iconButtonSx} title={label} aria-label={label} onClick={onClick}>
+    {copied ? <CheckIcon color="success" /> : <ShareIcon />}
   </IconButton>
 }
 
@@ -119,10 +125,11 @@ export const MapQrCode = ({ name, query }) => {
   return <>
     <IconButton
       size="small"
+      sx={iconButtonSx}
       title="Send to phone"
       aria-label="Send to phone"
       onClick={() => setOpen(true)}>
-      <QrCode2Icon fontSize="small" />
+      <QrCode2Icon />
     </IconButton>
     <Dialog open={open} onClose={() => setOpen(false)} aria-labelledby="map-qr-title">
       <DialogTitle id="map-qr-title" sx={{ pr: 6 }}>
