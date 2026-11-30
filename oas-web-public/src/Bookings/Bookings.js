@@ -13,7 +13,7 @@ import { useOutletContext, redirect, useNavigate } from 'react-router-dom';
 import { UndoButton } from './UndoButton';
 import { CreditWarning } from './CreditWarning';
 import { parseErrors } from '../Members/MembershipForm';
-import { VenueMap, CopyAddress, mapQuery, addressLine } from './VenueMap';
+import { VenueMap, CopyAddress, MapQrCode, mapQuery, mapUrl, addressLine } from './VenueMap';
 
 const canUndo = ({
   user
@@ -66,11 +66,12 @@ const Where = ({ training, open, onToggle, indent }) => {
       {open ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
     </IconButton>
     <Link
-      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`}
+      href={mapUrl(query)}
       target="_blank"
       rel="noopener noreferrer"
       title={address || "Open in Google Maps"}>{training.where}</Link>
     {address && <CopyAddress address={address} />}
+    <MapQrCode name={training.where} query={query} />
   </Stack>
 }
 
