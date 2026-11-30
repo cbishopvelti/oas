@@ -8,12 +8,19 @@ import QRCode from 'react-qr-code';
 import FullscreenIcon from '@mui/icons-material/Fullscreen';
 import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
 
+// A venue's address on one line: its lines joined with commas. "" when it has none.
+export const addressLine = (address) => (address || "")
+  .split(/\s*\n\s*/)
+  .map((line) => line.trim().replace(/,$/, ""))
+  .filter(Boolean)
+  .join(", ");
+
 // What a venue's map is centred on: the pin when it has one, otherwise its
 // address. Null when the venue has neither.
 export const mapQuery = ({ address, latitude, longitude }) => {
   const hasPin = latitude !== null && latitude !== undefined &&
     longitude !== null && longitude !== undefined;
-  const query = hasPin ? `${latitude},${longitude}` : (address || "").trim();
+  const query = hasPin ? `${latitude},${longitude}` : addressLine(address);
   return query || null;
 }
 
@@ -77,7 +84,7 @@ const PlaceCard = ({ name, address, query }) => {
 
   const share = () => {
     // Rejects when the visitor closes the share sheet, which is fine
-    navigator.share({ title: name, text: address ? `${name}, ${address}` : name, url }).catch(() => {});
+    navigator.share({ title: name, text: address ? `${name}, ${addressLine(address)}` : name, url }).catch(() => {});
   }
 
   return <Box sx={{
@@ -94,8 +101,8 @@ const PlaceCard = ({ name, address, query }) => {
   }} data-testid="venue-place-card">
     <Box sx={{ fontWeight: "bold" }}>{name}</Box>
     {address && <Stack direction="row" spacing={0.5} sx={{ alignItems: "flex-start" }}>
-      <Box sx={{ flex: 1, fontSize: "0.875rem", py: "5px" }}>{address}</Box>
-      <CopyAddress address={address} />
+      <Box sx={{ flex: 1, fontSize: "0.875rem", py: "5px", whiteSpace: "pre-line" }}>{address}</Box>
+      <CopyAddress address={addressLine(address)} />
     </Stack>}
     <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
       <Link

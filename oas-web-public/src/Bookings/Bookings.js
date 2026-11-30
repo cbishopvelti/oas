@@ -13,7 +13,7 @@ import { useOutletContext, redirect, useNavigate } from 'react-router-dom';
 import { UndoButton } from './UndoButton';
 import { CreditWarning } from './CreditWarning';
 import { parseErrors } from '../Members/MembershipForm';
-import { VenueMap, CopyAddress, mapQuery } from './VenueMap';
+import { VenueMap, CopyAddress, mapQuery, addressLine } from './VenueMap';
 
 const canUndo = ({
   user
@@ -50,7 +50,7 @@ const canUndo = ({
 // buttons to copy the address and to show the map in the row below.
 const Where = ({ training, open, onToggle, indent }) => {
   const query = mapQuery(training);
-  const address = (training.address || "").trim();
+  const address = addressLine(training.address);
 
   if (!query) {
     // Keeps the names lined up when other rows have a chevron
