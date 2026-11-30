@@ -110,8 +110,8 @@ export const ConfigContent = () => {
               checked={get(data, 'show_next_training', false) || false}
               onChange={onChange({formData: data, setFormData: setData, key: 'show_next_training', isCheckbox: true})}/>
           }
-          label="Show next training on home page" />
-        <FormHelperText>Shows the next upcoming training beside the home page content, with its venue, price and a map.</FormHelperText>
+          label="Show next event on home page" />
+        <FormHelperText>Shows the next upcoming event beside the home page content, with its venue, price and a map.</FormHelperText>
       </FormControl>
       <FormControl fullWidth>
         <Button onClick={save}>Save</Button>

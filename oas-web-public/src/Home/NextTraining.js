@@ -70,7 +70,7 @@ export const NextTraining = ({ training, enableBooking, user, userLoading, refet
       display: "flex", flexDirection: "column", height: hasMap ? "calc(100vh - 32px)" : "auto"
     }}>
     <Box sx={{ p: 2 }}>
-      <Box sx={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.08em", color: "text.secondary" }}>Next training</Box>
+      <Box sx={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.08em", color: "text.secondary" }}>Next event</Box>
       <Box component="h2" sx={{ m: 0, mt: 0.5, fontSize: "1.5rem" }}>{training.where}</Box>
       <Box sx={{ mt: 1 }}>
         {moment(training.when).format("dddd D MMMM")}
