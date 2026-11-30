@@ -7,6 +7,7 @@ import { styled, useTheme } from '@mui/material/styles';
 import { useState, useEffect } from 'react';
 import { get } from 'lodash';
 import { AppMenu } from './AppMenu';
+import { ClawswapMenu } from './ClawswapMenu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -133,6 +134,7 @@ function App() {
         <Outlet context={{setTitle, setComponents}} />
 
       </div>
+      <ClawswapMenu />
     </div>
   );
 }
