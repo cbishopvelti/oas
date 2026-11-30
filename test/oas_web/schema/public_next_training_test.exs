@@ -8,7 +8,7 @@ defmodule OasWeb.Schema.PublicNextTrainingTest do
   @query """
   query {
     public_next_training {
-      id where address latitude longitude when start_time full price
+      id where address latitude longitude when start_time starts_at full price
       attendance_id inserted_by_member_id inserted_at booking_cutoff
     }
     public_config_config { show_next_training }
@@ -156,11 +156,18 @@ defmodule OasWeb.Schema.PublicNextTrainingTest do
     _started = ctx.training.(%{when: today, start_time: ~T[00:00:00]})
     upcoming = ctx.training.(%{when: Date.add(today, 2), start_time: ~T[19:00:00]})
 
-    assert run()["public_next_training"]["id"] == upcoming.id
+    next = run()["public_next_training"]
+    assert next["id"] == upcoming.id
+    # The page uses this to move on when the event starts. 19:00 in London in winter or summer.
+    {:ok, starts_at, 0} = DateTime.from_iso8601(next["starts_at"])
+    assert DateTime.shift_zone!(starts_at, "Europe/London") |> DateTime.to_time() == ~T[19:00:00]
+    assert DateTime.shift_zone!(starts_at, "Europe/London") |> DateTime.to_date() == Date.add(today, 2)
 
     # An event today with no start time stays all day
     untimed = ctx.training.(%{when: today})
-    assert run()["public_next_training"]["id"] == untimed.id
+    next = run()["public_next_training"]
+    assert next["id"] == untimed.id
+    assert next["starts_at"] == nil
   end
 
   test "an event has started once its local start time has passed" do

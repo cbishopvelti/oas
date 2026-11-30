@@ -3,7 +3,7 @@ import { Box } from "@mui/material"
 import { NextTraining } from "./NextTraining"
 import { useQuery, gql } from "@apollo/client"
 import { get } from 'lodash';
-import { Fragment } from "react";
+import { Fragment, useEffect } from "react";
 
 
 export const Home = () => {
@@ -29,6 +29,7 @@ export const Home = () => {
         longitude,
         when,
         start_time,
+        starts_at,
         full,
         price,
         attendance_id,
@@ -43,6 +44,23 @@ export const Home = () => {
     fetchPolicy: "cache-and-network"
   })
   const [{ enableBooking, user, userLoading }] = useOutletContext();
+
+  // Move on to the following event when this one starts
+  const startsAt = get(data, "public_next_training.starts_at");
+  useEffect(() => {
+    if (!startsAt) {
+      return;
+    }
+    // Never sooner than 15 seconds, so a clock that runs ahead of the
+    // server's doesn't ask over and over. Timers can't run longer than
+    // about 24 days.
+    const delay = Math.max(new Date(startsAt).getTime() - Date.now() + 1000, 15000);
+    if (delay > 2147483647) {
+      return;
+    }
+    const timeout = setTimeout(() => refetch(), delay);
+    return () => clearTimeout(timeout);
+  }, [startsAt, data, refetch]);
   const nextTraining = get(data, "public_config_config.show_next_training") && get(data, "public_next_training");
 
   // The next training sits to the right of the content, each taking half

@@ -21,6 +21,8 @@ defmodule OasWeb.Schema.SchemaUser do
     field :longitude, :float
     field :when, :string
     field :start_time, :string
+    # The moment the event starts (UTC), when it has a start time
+    field :starts_at, :string
     field :booking_cutoff, :string
     field :attendance_id, :integer
     field :inserted_by_member_id, :integer
@@ -339,6 +341,10 @@ defmodule OasWeb.Schema.SchemaUser do
       longitude: training.training_where.longitude,
       when: training.when,
       start_time: public_start_time(training),
+      starts_at: case Oas.Trainings.TrainingWhereTime.starts_at(training, public_start_time(training)) do
+        nil -> nil
+        starts_at -> DateTime.to_iso8601(starts_at)
+      end,
       commitment: training.commitment,
       full: case training.limit do
         nil -> false
