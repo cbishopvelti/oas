@@ -118,7 +118,8 @@ const Where = ({ training, open, onToggle }) => {
       title={open ? "Hide map" : "Show map"}
       aria-label={open ? "Hide map" : "Show map"}
       aria-expanded={open}
-      onClick={onToggle}>
+      onClick={onToggle}
+      sx={{ marginLeft: "auto !important" }}>
       {open ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
     </IconButton>
   </Stack>
