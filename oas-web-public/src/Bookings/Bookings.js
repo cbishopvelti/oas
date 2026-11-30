@@ -52,14 +52,27 @@ export const Bookings = () => {
   const navigate = useNavigate();
 
 
-  useEffect(() => {
-    if (!user && userLoading === false) {
-      window.location.href=`${process.env.REACT_APP_SERVER_URL}/members/log_in`
+  const loggedOut = !user && userLoading === false;
+  const loginUrl = `${process.env.REACT_APP_SERVER_URL}/members/log_in?callback_path=${encodeURIComponent("/bookings")}&callback_domain=public_url`;
+
+  // Upcoming trainings for a visitor who isn't logged in
+  const { data: publicData } = useQuery(gql`
+    query {
+      public_bookings {
+        id,
+        where,
+        when,
+        start_time,
+        full,
+        price
+      }
     }
-  } , [user, userLoading])
+  `, {
+    skip: !loggedOut
+  });
 
   // List of upcoming trainings
-  const {data, refetch} = useQuery(gql`
+  const {data: userData, refetch} = useQuery(gql`
     query {
       user_bookings {
         id,
@@ -76,15 +89,20 @@ export const Bookings = () => {
       }
     }
   `, {
+    skip: !user,
     nextFetchPolicy: "cache-and-network",
     refetchWritePolicy: "merge"
   });
+  const data = loggedOut
+    ? { user_bookings: get(publicData, "public_bookings") }
+    : userData;
 
   const {data: subData} = useSubscription(gql`subscription {
     user_attendance_attendance {
       success
     }
   }`, {
+    skip: !user,
     onData({ data }) {
       refetch()
     }
@@ -132,8 +150,8 @@ export const Bookings = () => {
   return <Box className="" sx={{}}>
     <h2>My Bookings</h2>
     <CreditWarning watch={ get(data, "user_bookings") } />
-    {(!has(data, "user_bookings") || get(data, "user_bookings", []).length == 0) && <p>No upcoming events</p>}
-    {(has(data, "user_bookings") && get(data, "user_bookings", []).length != 0) && <TableContainer><Table>
+    {(!has(data, "user_bookings.length") || get(data, "user_bookings", []).length == 0) && <p>No upcoming events</p>}
+    {(has(data, "user_bookings.length") && get(data, "user_bookings", []).length != 0) && <TableContainer><Table>
       <TableHead>
         <TableRow>
           <TableCell>Where</TableCell>
@@ -151,7 +169,9 @@ export const Bookings = () => {
             <TableCell sx={{ width: "20%" }}>{training.start_time && moment(training.start_time, "HH:mm:ss").format("HH:mm")}</TableCell>
             <TableCell sx={{width: "20%"}}>{training.price}</TableCell>
             <TableCell sx={{width: "20%"}}>
-              {!training.attendance_id && !training.full && <Button onClick={onAttend(training.id)} color="success" sx={{width: "100%"}}>Attend</Button>}
+              {loggedOut && !training.full && <Button href={loginUrl} color="success" sx={{width: "100%"}}>Login / Register</Button>}
+              {loggedOut && training.full && <Button disabled={true} sx={{width: "100%"}}>Full</Button>}
+              {user && !training.attendance_id && !training.full && <Button onClick={onAttend(training.id)} color="success" sx={{width: "100%"}}>Attend</Button>}
               {user && canUndo({user})(training) && <UndoButton
                 refetch={refetch}
                 expires={canUndo({user})(training)}

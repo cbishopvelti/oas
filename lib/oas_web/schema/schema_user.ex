@@ -43,6 +43,54 @@ defmodule OasWeb.Schema.SchemaUser do
       end
     end
 
+    # Upcoming events for a visitor who isn't logged in. Only the event
+    # itself is returned (where, when, time, full, guest price): nothing about
+    # members or their bookings.
+    field :public_bookings, list_of(:user_bookings) do
+      resolve fn _, _, _ ->
+        config = from(c in Oas.Config.Config, select: c) |> Oas.Repo.one
+
+        case config.enable_booking do
+          true ->
+            attendance_counts =
+              from a in Oas.Trainings.Attendance,
+                group_by: a.training_id,
+                select: %{training_id: a.training_id, count: count(a.id)}
+
+            result = from(trai in Oas.Trainings.Training,
+              left_join: ac in subquery(attendance_counts), on: ac.training_id == trai.id,
+              preload: [:pricing_instance, training_where: [:training_where_time]],
+              where: trai.when >= ^Date.utc_today() and trai.is_active == true,
+              order_by: [asc: trai.when, desc: trai.id],
+              select: {trai, coalesce(ac.count, 0)}
+            ) |> Oas.Repo.all
+            |> Enum.map(fn {training, count} ->
+              training_where_time = Oas.Trainings.TrainingWhereTime.find_training_where_time(training, training.training_where.training_where_time)
+
+              %{
+                id: training.id,
+                where: training.training_where.name,
+                when: training.when,
+                start_time: training.start_time || Map.get(training_where_time || %{}, :start_time, nil),
+                commitment: training.commitment,
+                full: case training.limit do
+                  nil -> false
+                  tr_limit -> count >= tr_limit
+                end,
+                price: case Oas.Pricing.CalcAttendance.guest_price(training) do
+                  {:ok, amount} -> Decimal.to_string(amount)
+                  {:error, _} -> nil
+                end
+              }
+            end)
+
+            {:ok, result}
+          _ ->
+            {:ok, []}
+        end
+      end
+    end
+
     field :user_bookings, list_of(:user_bookings) do
       resolve fn _, _, %{context: %{current_member: member}} ->
 

@@ -144,7 +144,7 @@ function App() {
             <MenuItem component={NavLink} to={'/tokens'}>
               <ListItemText><s>My Tokens</s> (depricated)</ListItemText>
             </MenuItem>
-            {enableBooking && get(data, 'user') && <MenuItem component={NavLink} to={'/bookings'}>
+            {enableBooking && <MenuItem component={NavLink} to={'/bookings'}>
               <ListItemText>My Bookings</ListItemText>
             </MenuItem>}
 
@@ -152,16 +152,6 @@ function App() {
               <ListItemText>Sjef's Workshop 2026</ListItemText>
             </MenuItem>}
 
-            {enableBooking && !get(data, 'user') && <MenuItem onClick={onClick} sx={{ padding: 0 }}>
-              <a style={{
-                color: 'inherit',
-                textDecoration: 'none',
-                display: 'inline-block',
-                width: '100%',
-                padding: '6px 16px'
-              }}
-                href={`${process.env.REACT_APP_SERVER_URL}/members/log_in?callback_path=${encodeURIComponent("/bookings")}&callback_domain=public_url`}>My Bookings</a>
-            </MenuItem>}
 
             {get(data, 'public_config_llm.chat_enabled', false) && <MenuChat phoenixSocket={phoenixSocket} setPhoenixSocket={setPhoenixSocket} user={get(data, 'user')} />}
 

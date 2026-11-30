@@ -74,6 +74,46 @@ defmodule Oas.Pricing.CalcAttendance do
     end
   end
 
+  @doc """
+    Price shown to a visitor who isn't logged in: what a new member (whose
+    membership status is `:temporary_member`) would pay to book this training,
+    with no other trainings in its pricing instance booked.
+
+    Returns `{:ok, amount}`, or `{:error, message}` when the pricing rule fails.
+    """
+  def guest_price(%{pricing_instance: nil} = training) do
+    {:ok, calculate_without_pricing(training)}
+  end
+  def guest_price(training) do
+    trainings = from(t in Oas.Trainings.Training,
+      preload: [training_where: [:training_where_time]],
+      where: t.pricing_instance_id == ^training.pricing_instance_id,
+      order_by: [asc: t.when, asc: t.start_time, asc: t.id]
+    ) |> Oas.Repo.all()
+
+    index = Enum.find_index(trainings, &(&1.id == training.id))
+
+    inputs = %{
+      membership_status: :temporary_member,
+      attending: if(index, do: [(index + 1) / 1], else: []),
+      trainings: Enum.map(trainings, &(&1 |> calculate_without_pricing() |> Decimal.to_float())),
+      now: training.when |> Date.to_string()
+    }
+
+    case run_lua(training.pricing_instance.blockly_lua, inputs) do
+      {:ok, amount} ->
+        {:ok, Decimal.round(amount, 2, :down)}
+
+      {:error, reason} ->
+        Logger.error(
+          "Pricing rule failed for pricing_instance #{training.pricing_instance_id}, " <>
+            "training #{training.id}, guest: #{reason}"
+        )
+
+        {:error, @price_error}
+    end
+  end
+
   defp spread_price(training, member, amount, opts) do
     training_spread = from(t in Oas.Trainings.Training,
       inner_join: a in assoc(t, :attendance),
