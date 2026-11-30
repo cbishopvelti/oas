@@ -3,7 +3,8 @@ import { get, has } from 'lodash'
 import { useMutation, gql, useQuery } from "@apollo/client"
 import { useState, useEffect } from "react"
 import { Box, Stack, Alert, TextField,
-  FormControl, Button
+  FormControl, Button, Typography,
+  Table, TableBody, TableCell, TableHead, TableRow
 } from "@mui/material"
 import { useOutletContext } from "react-router-dom"
 
@@ -32,6 +33,11 @@ export const ConfigContent = () => {
       config_config{
         content
         bacs
+      }
+      config_content_variables {
+        name
+        description
+        value
       }
     }
   `)
@@ -102,6 +108,32 @@ export const ConfigContent = () => {
       <FormControl fullWidth>
         <Button onClick={save}>Save</Button>
       </FormControl>
+      <Box sx={{mt: 2, width: '100%', overflowX: 'auto'}}>
+        <Typography variant="subtitle1">Placeholders</Typography>
+        <Typography variant="body2" color="text.secondary">
+          Type a placeholder into the home page content and the public site
+          shows its current value instead, for
+          example: {'<p>Full membership costs {{ membership_fee }} credits until the {{ membership_end }}.</p>'}
+        </Typography>
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              <TableCell>Placeholder</TableCell>
+              <TableCell>Shows</TableCell>
+              <TableCell>Current value</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {get(gqlData, "config_content_variables", []).map(({name, description, value}) => (
+              <TableRow key={name}>
+                <TableCell><code>{`{{ ${name} }}`}</code></TableCell>
+                <TableCell>{description}</TableCell>
+                <TableCell>{value || <em>none</em>}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Box>
     </Box>
   </div>
 }
