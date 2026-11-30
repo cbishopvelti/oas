@@ -50,7 +50,7 @@ Install clawswap once ([instructions](https://cbishopvelti.github.io/clawswap/in
 
 ```bash
 clawswap doctor      # checks what it needs is installed
-clawswap up          # mix deps.get, migrations and npm install as needed, then the servers
+clawswap up          # mix deps.get, migrations and npm ci as needed, then the servers
 clawswap switch 81   # a branch name or a PR number
 clawswap down
 ```
