@@ -27,7 +27,7 @@ defmodule OasWeb.Channels.LlmChannelPresence do
   def handle_metas(topic, %{joins: joins, leaves: leaves}, presences, state) do
 
     if presences |> Enum.empty?() do
-      OasWeb.Endpoint.broadcast!(topic, "presence_empty", nil)
+      OasWeb.Endpoint.broadcast!(topic, "presence_empty", %{})
     end
 
     OasWeb.Endpoint.broadcast("history", "llm_presence_diff", %{
