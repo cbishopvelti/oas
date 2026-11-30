@@ -1,6 +1,10 @@
-import { FormControl, TextField, Box, Button, Stack, Link as MuiLink } from "@mui/material";
-import { useEffect, useState } from "react";
+import { FormControl, TextField, Box, Button, Stack, IconButton, Tabs, Tab, Link as MuiLink } from "@mui/material";
+import FullscreenIcon from '@mui/icons-material/Fullscreen';
+import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
+import { useEffect, useRef, useState } from "react";
 import { get, has } from 'lodash';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 
 const hasValue = (value) => value !== null && value !== undefined && `${value}`.trim() !== "";
 
@@ -13,12 +17,23 @@ export const parseCoordinate = (value, max) => {
   return Number.isFinite(number) && Math.abs(number) <= max ? number : NaN;
 }
 
-// What the map is centred on: the pin when both coordinates are valid, otherwise the address.
-const mapQuery = ({ address, latitude, longitude }) => {
+const roundCoordinate = (value) => Number(value.toFixed(6));
+
+// { lat, lng } when both coordinates are valid, otherwise null
+const validPosition = (latitude, longitude) => {
   const lat = parseCoordinate(latitude, 90);
   const lng = parseCoordinate(longitude, 180);
-  if (lat !== null && lng !== null && !Number.isNaN(lat) && !Number.isNaN(lng)) {
-    return `${lat},${lng}`;
+  return lat !== null && lng !== null && !Number.isNaN(lat) && !Number.isNaN(lng) ?
+    { lat: roundCoordinate(lat), lng: roundCoordinate(lng) } :
+    null;
+}
+const samePosition = (a, b) => !!a && !!b && a.lat === b.lat && a.lng === b.lng;
+
+// What the Google map is centred on: the pin when there is one, otherwise the address.
+const mapQuery = ({ address, latitude, longitude }) => {
+  const position = validPosition(latitude, longitude);
+  if (position) {
+    return `${position.lat},${position.lng}`;
   }
   return hasValue(address) ? address.trim() : null;
 }
@@ -33,30 +48,301 @@ const useDebounced = (value, delay) => {
   return debounced;
 }
 
-export const VenueMap = ({ address, latitude, longitude }) => {
+// Where OpenStreetMap thinks an address is: { lat, lng }, or null when it has no idea
+const addressLookups = new Map();
+const lookupAddress = (address) => {
+  if (!addressLookups.has(address)) {
+    const lookup = fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(address)}`)
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`)))
+      .then((results) => results.length ? validPosition(results[0].lat, results[0].lon) : null)
+      .catch(() => {
+        // Not remembered, so the next look at this address tries again
+        addressLookups.delete(address);
+        return null;
+      });
+    addressLookups.set(address, lookup);
+  }
+  return addressLookups.get(address);
+}
+
+const PIN_SIZE = 48;
+// The tip of the pin, not its middle, marks the spot
+const PIN_TIP = [PIN_SIZE / 2, PIN_SIZE * 22 / 24];
+const PIN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${PIN_SIZE}" height="${PIN_SIZE}"
+  style="display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));">
+  <path fill="#d32f2f" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+  <circle fill="#fff" cx="12" cy="9" r="2.5"/>
+</svg>`;
+
+const START_VIEW = { center: { lat: 54, lng: -2.5 }, zoom: 5 };
+const PIN_ZOOM = 17;
+
+// Centres the map on the pin. `moving` marks this as the page moving the map, not the admin.
+const showPosition = ({ map, marker, moving }, target) => {
+  moving.current = true;
+  map.current.setView(target, Math.max(map.current.getZoom(), PIN_ZOOM), { animate: false });
+  moving.current = false;
+  if (marker.current) {
+    marker.current.setLatLng(target).addTo(map.current);
+  }
+}
+
+// The OpenStreetMap map. Viewing, it shows the pin where the venue is. Editing, the pin stays in
+// the middle while the map moves under it, and onMove gets the position under the pin each time
+// the map stops.
+const OsmMap = ({ address, latitude, longitude, editing, onMove }) => {
+  const container = useRef(null);
+  const map = useRef(null);
+  const marker = useRef(null);
+  // The position the map and the form last agreed on, so neither echoes the other
+  const agreed = useRef(null);
+  // True while this component moves the map itself, which is not the admin placing the pin
+  const moving = useRef(false);
+  const refs = useRef({ map, marker, moving }).current;
+  const callbacks = useRef({});
+  callbacks.current = { onMove };
+  const [notFound, setNotFound] = useState(false);
+
+  const position = validPosition(latitude, longitude);
+  const lat = position?.lat;
+  const lng = position?.lng;
+  const lookup = useDebounced(position || !hasValue(address) ? null : address.trim(), 700);
+
+  useEffect(() => {
+    const element = container.current;
+    // Zooming keeps the middle in place while editing, so it never shifts the pin
+    const zoom = editing ? "center" : true;
+    map.current = L.map(element, {
+      ...START_VIEW,
+      scrollWheelZoom: zoom,
+      doubleClickZoom: zoom,
+      touchZoom: zoom,
+      boxZoom: !editing
+    });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map.current);
+
+    if (editing) {
+      // Zooming is around the middle, so it leaves the pin where it is: not a move
+      let zoomed = false;
+      map.current.on("zoomstart", () => {
+        zoomed = true;
+      });
+      map.current.on("moveend", () => {
+        if (zoomed) {
+          zoomed = false;
+          return;
+        }
+        if (moving.current) {
+          return;
+        }
+        const center = map.current.getCenter().wrap();
+        const now = { lat: roundCoordinate(center.lat), lng: roundCoordinate(center.lng) };
+        if (samePosition(now, agreed.current)) {
+          return;
+        }
+        agreed.current = now;
+        callbacks.current.onMove(now.lat, now.lng);
+      });
+    } else {
+      marker.current = L.marker(START_VIEW.center, {
+        icon: L.divIcon({ html: PIN_SVG, className: "", iconSize: [PIN_SIZE, PIN_SIZE], iconAnchor: PIN_TIP }),
+        interactive: false,
+        keyboard: false
+      });
+    }
+
+    // Full screen and window resizes change the size of the map
+    const resized = new ResizeObserver(() => {
+      if (!map.current) {
+        return;
+      }
+      moving.current = true;
+      map.current.invalidateSize({ animate: false });
+      moving.current = false;
+    });
+    resized.observe(element);
+
+    return () => {
+      resized.disconnect();
+      map.current.remove();
+      map.current = null;
+      marker.current = null;
+      agreed.current = null;
+    }
+  }, [editing]);
+
+  // The pin position from the form: on load, and when typed into the boxes
+  useEffect(() => {
+    if (lat === undefined || lng === undefined) {
+      marker.current && marker.current.remove();
+      agreed.current = null;
+      return;
+    }
+    const target = { lat, lng };
+    if (samePosition(target, agreed.current)) {
+      return;
+    }
+    agreed.current = target;
+    setNotFound(false);
+    showPosition(refs, target);
+  }, [lat, lng, editing, refs]);
+
+  // No pin yet: start from where OpenStreetMap finds the address
+  useEffect(() => {
+    if (!lookup) {
+      setNotFound(false);
+      return;
+    }
+    let stale = false;
+    lookupAddress(lookup).then((found) => {
+      if (stale || !map.current || agreed.current) {
+        return;
+      }
+      setNotFound(!found);
+      if (!found) {
+        return;
+      }
+      showPosition(refs, found);
+      if (editing) {
+        // The pin now sits on the address, so that is its position
+        agreed.current = found;
+        callbacks.current.onMove(found.lat, found.lng);
+      }
+    });
+    return () => {
+      stale = true;
+    }
+  }, [lookup, editing, refs]);
+
+  return <>
+    <div ref={container} data-testid="venue-osm-map" style={{ width: "100%", height: "100%" }} />
+    {editing && <div
+      data-testid="venue-centre-pin"
+      style={{
+        position: "absolute", left: "50%", top: "50%",
+        marginLeft: -PIN_TIP[0], marginTop: -PIN_TIP[1],
+        zIndex: 1000, pointerEvents: "none"
+      }}
+      dangerouslySetInnerHTML={{ __html: PIN_SVG }} />}
+    {notFound && <div style={{
+      position: "absolute", left: 8, bottom: 24, zIndex: 1000,
+      padding: "4px 8px", backgroundColor: "#fff", color: "#333", borderRadius: 4,
+      boxShadow: "0 1px 4px rgba(0, 0, 0, 0.3)"
+    }}>
+      {editing ?
+        "OpenStreetMap couldn't find this address. Move the map to the venue." :
+        "OpenStreetMap couldn't find this address."}
+    </div>}
+  </>
+}
+
+const MAP_TAB_KEY = "oas-venue-map";
+const rememberedTab = () => {
+  try {
+    return window.localStorage.getItem(MAP_TAB_KEY) === "osm" ? "osm" : "google";
+  } catch (error) {
+    return "google";
+  }
+}
+
+// The venue map, with a tab for Google Maps and one for OpenStreetMap. The pin is placed on the
+// OpenStreetMap one (the Google map can't report where it was moved to), so editing opens that tab.
+export const VenueMap = ({ address, latitude, longitude, editing, onMove }) => {
   const query = useDebounced(mapQuery({ address, latitude, longitude }), 700);
-  if (!query) {
+  const frame = useRef(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [chosenTab, setChosenTab] = useState(rememberedTab);
+  // While editing: the tab picked since editing began, which starts on OpenStreetMap
+  const [editingTab, setEditingTab] = useState("osm");
+  const tab = editing ? editingTab : chosenTab;
+
+  useEffect(() => {
+    setEditingTab("osm");
+  }, [editing]);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setFullscreen(!!frame.current && document.fullscreenElement === frame.current);
+    }
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
+  }, []);
+
+  if (!query && !editing) {
     return null;
   }
 
+  const changeTab = (event, value) => {
+    if (editing) {
+      setEditingTab(value);
+      return;
+    }
+    setChosenTab(value);
+    try {
+      window.localStorage.setItem(MAP_TAB_KEY, value);
+    } catch (error) {
+      // Only a convenience
+    }
+  }
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else if (frame.current?.requestFullscreen) {
+      frame.current.requestFullscreen().catch(() => {});
+    }
+  }
+
   return <Box>
-    <iframe
-      title="Venue map"
-      src={`https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=16&output=embed`}
-      style={{ border: 0, width: "100%", height: 350 }}
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      allowFullScreen />
-    <MuiLink
+    <Box ref={frame} sx={{
+      display: "flex", flexDirection: "column",
+      height: fullscreen ? "100%" : 400, backgroundColor: "background.paper"
+    }}>
+      <Tabs value={tab} onChange={changeTab} aria-label="Map">
+        <Tab value="google" label="Google Maps" />
+        <Tab value="osm" label="OpenStreetMap" />
+      </Tabs>
+      <Box sx={{ position: "relative", flex: 1, minHeight: 0 }}>
+        {tab === "osm" && <OsmMap
+          address={address} latitude={latitude} longitude={longitude}
+          editing={!!editing} onMove={onMove} />}
+        {tab === "google" && query && <iframe
+          title="Venue map"
+          src={`https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=16&output=embed`}
+          style={{ border: 0, width: "100%", height: "100%", display: "block" }}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          allowFullScreen />}
+        {tab === "google" && !query && <Box sx={{ p: 2 }}>
+          No pin yet. Place it on the OpenStreetMap tab.
+        </Box>}
+        {document.fullscreenEnabled && <IconButton
+          title={fullscreen ? "Exit full screen" : "Full screen"}
+          aria-label={fullscreen ? "Exit full screen" : "Full screen"}
+          onClick={toggleFullscreen}
+          sx={{
+            position: "absolute", top: 8, right: 8, zIndex: 1001,
+            backgroundColor: "#fff", color: "#333", boxShadow: 2,
+            "&:hover": { backgroundColor: "#eee" }
+          }}>
+          {fullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
+        </IconButton>}
+      </Box>
+    </Box>
+    {query && <MuiLink
       href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`}
       target="_blank"
-      rel="noreferrer">Open in Google Maps</MuiLink>
+      rel="noreferrer">Open in Google Maps</MuiLink>}
   </Box>
 }
 
 // Address, map and pin position for a venue. `saved` is the venue as last loaded from the server.
 export const VenueLocation = ({ formData, setFormData, errors, saved }) => {
-  const [editing, setEditing] = useState(false);
+  // While editing: the pin position from before, which Cancel puts back
+  const [editing, setEditing] = useState(null);
 
   const address = get(formData, "address") || "";
   const latitude = get(formData, "latitude");
@@ -66,10 +352,15 @@ export const VenueLocation = ({ formData, setFormData, errors, saved }) => {
   const savedId = get(saved, "id");
   const saveCount = get(formData, "saveCount");
   useEffect(() => {
-    setEditing(false);
+    setEditing(null);
   }, [savedId, saveCount])
 
   const setValues = (values) => setFormData((formData) => ({ ...formData, ...values }));
+
+  const cancelEditing = () => {
+    setValues(editing);
+    setEditing(null);
+  }
 
   const onCoordinate = (key) => (event) => {
     // Google Maps copies a position as "51.752, -1.2577", so a paste of that fills both boxes
@@ -91,13 +382,14 @@ export const VenueLocation = ({ formData, setFormData, errors, saved }) => {
   let pinText = "No address or pin set.";
   if (hasPin) {
     pinText = `Pin at ${latitude ?? ""}, ${longitude ?? ""}.`;
-    if (addressChanged && pinUnchanged) {
-      pinText += hasValue(address) ?
-        " Saving the new address moves the pin to it." :
-        "";
+    if (!editing && addressChanged && pinUnchanged && hasValue(address)) {
+      pinText += " Saving the new address moves the pin to it.";
     }
   } else if (hasValue(address)) {
     pinText = "Pin placed from the address.";
+  }
+  if (editing) {
+    pinText = `Move the OpenStreetMap map to put the pin on the venue.${hasPin ? ` ${pinText}` : ""}`;
   }
 
   return <>
@@ -115,13 +407,23 @@ export const VenueLocation = ({ formData, setFormData, errors, saved }) => {
         />
     </FormControl>
 
-    {(hasValue(address) || hasPin) && <Box sx={{ m: 2, width: "100%" }}>
-      <VenueMap address={address} latitude={latitude} longitude={longitude} />
+    {(hasValue(address) || hasPin || editing) && <Box sx={{ m: 2, width: "100%" }}>
+      <VenueMap address={address} latitude={latitude} longitude={longitude}
+        editing={!!editing}
+        onMove={(latitude, longitude) => setValues({ latitude, longitude })} />
 
       <Stack direction="row" spacing={2} sx={{ mt: 1, alignItems: "center", flexWrap: "wrap" }}>
         <span>{pinText}</span>
-        {!editing && <Button onClick={() => setEditing(true)}>Edit pin</Button>}
-        {hasPin && <Button
+        {!editing && <Button
+          onClick={() => setEditing({ latitude: latitude ?? null, longitude: longitude ?? null })}>Edit pin</Button>}
+        {editing && <Button
+          title="Keep this pin position. Save the venue to store it."
+          onClick={() => setEditing(null)}>Done</Button>}
+        {editing && <Button
+          color="inherit"
+          title="Put the pin back where it was"
+          onClick={cancelEditing}>Cancel</Button>}
+        {hasPin && !editing && <Button
           title="Remove the pin position, so the pin is placed from the address again"
           onClick={() => setValues({ latitude: null, longitude: null })}>Reset pin to address</Button>}
       </Stack>
