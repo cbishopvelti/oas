@@ -16,6 +16,7 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import { useQuery, gql } from '@apollo/client'
 import { get } from 'lodash'
 import { MenuChat } from './MenuChat';
+import { ClawswapMenu } from './ClawswapMenu';
 
 
 const DrawerHeader = styled('div')(({ theme }) => ({
@@ -234,6 +235,7 @@ function App() {
         </IconButton>}
         <Outlet context={[outletContext, setOutletContext]} />
       </Box>
+      <ClawswapMenu />
     </div>
   );
 }
