@@ -2,6 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import { Box, IconButton, Link, Stack } from '@mui/material';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckIcon from '@mui/icons-material/Check';
+import QrCode2Icon from '@mui/icons-material/QrCode2';
+import ShareIcon from '@mui/icons-material/Share';
+import QRCode from 'react-qr-code';
 import FullscreenIcon from '@mui/icons-material/Fullscreen';
 import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
 
@@ -67,23 +70,57 @@ export const CopyAddress = ({ address }) => {
 // map. Google's own card sits there on its map and can't be changed (for a
 // pin placed by coordinates it only says "Place info couldn't load"), so this
 // one covers it.
-const PlaceCard = ({ name, address, query }) => <Box sx={{
-  position: "absolute", top: 10, left: 10, zIndex: 1001,
-  width: 300, maxWidth: "calc(100% - 20px)", minHeight: 110, boxSizing: "border-box",
-  p: 1.5, backgroundColor: "#fff", color: "#222", borderRadius: "2px",
-  boxShadow: "0 1px 4px rgba(0, 0, 0, 0.3)"
-}} data-testid="venue-place-card">
-  <Box sx={{ fontWeight: "bold" }}>{name}</Box>
-  {address && <Stack direction="row" spacing={0.5} sx={{ alignItems: "flex-start" }}>
-    <Box sx={{ flex: 1, fontSize: "0.875rem", py: "5px" }}>{address}</Box>
-    <CopyAddress address={address} />
-  </Stack>}
-  <Link
-    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`}
-    target="_blank"
-    rel="noopener noreferrer"
-    sx={{ fontSize: "0.875rem" }}>Open in Google Maps</Link>
-</Box>
+const PlaceCard = ({ name, address, query }) => {
+  const [qrOpen, setQrOpen] = useState(false);
+  const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+
+  const share = () => {
+    // Rejects when the visitor closes the share sheet, which is fine
+    navigator.share({ title: name, text: address ? `${name}, ${address}` : name, url }).catch(() => {});
+  }
+
+  return <Box sx={{
+    position: "absolute", top: 10, left: 10, zIndex: 1001,
+    width: 300, maxWidth: "calc(100% - 20px)", minHeight: 110, boxSizing: "border-box",
+    maxHeight: "calc(100% - 20px)", overflowY: "auto",
+    p: 1.5, backgroundColor: "#fff", color: "#222", borderRadius: "2px",
+    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.3)"
+  }} data-testid="venue-place-card">
+    <Box sx={{ fontWeight: "bold" }}>{name}</Box>
+    {address && <Stack direction="row" spacing={0.5} sx={{ alignItems: "flex-start" }}>
+      <Box sx={{ flex: 1, fontSize: "0.875rem", py: "5px" }}>{address}</Box>
+      <CopyAddress address={address} />
+    </Stack>}
+    <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+      <Link
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        sx={{ flex: 1, fontSize: "0.875rem" }}>Open in Google Maps</Link>
+      {/* Only browsers with a share sheet, which is most phones and few desktops */}
+      {typeof navigator.share === "function" && <IconButton
+        size="small"
+        title="Share"
+        aria-label="Share"
+        onClick={share}>
+        <ShareIcon fontSize="small" />
+      </IconButton>}
+      <IconButton
+        size="small"
+        title={qrOpen ? "Hide QR code" : "Send to phone"}
+        aria-label={qrOpen ? "Hide QR code" : "Send to phone"}
+        aria-expanded={qrOpen}
+        color={qrOpen ? "primary" : "default"}
+        onClick={() => setQrOpen(!qrOpen)}>
+        <QrCode2Icon fontSize="small" />
+      </IconButton>
+    </Stack>
+    {qrOpen && <Box sx={{ mt: 1, textAlign: "center" }} data-testid="venue-qr">
+      <QRCode value={url} size={160} />
+      <Box sx={{ fontSize: "0.75rem" }}>Scan with your phone's camera to open the map</Box>
+    </Box>}
+  </Box>
+}
 
 // A venue on Google Maps
 export const VenueMap = ({ name, address, latitude, longitude }) => {
