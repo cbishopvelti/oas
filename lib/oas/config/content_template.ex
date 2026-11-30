@@ -10,7 +10,8 @@ defmodule Oas.Config.ContentTemplate do
   typed, so a typo is visible on the page.
 
   `regular_days` lists the days of the week that any venue has a recurring
-  time on.
+  time on. `regular_days_billed` and `regular_days_non_billed` split that
+  list by whether the venue has a billing type.
 
   The membership placeholders describe the membership period that contains
   today, or the next one to start if there is none, or failing that the one
@@ -28,6 +29,7 @@ defmodule Oas.Config.ContentTemplate do
   def variables(today \\ Date.utc_today()) do
     config = from(cc in Oas.Config.Config, limit: 1) |> Oas.Repo.one()
     period = membership_period(today)
+    recurring_days = recurring_days()
 
     [
       %{
@@ -48,7 +50,17 @@ defmodule Oas.Config.ContentTemplate do
       %{
         name: "regular_days",
         description: "Days of the week with a recurring event",
-        value: regular_days()
+        value: format_days(for {day, _} <- recurring_days, do: day)
+      },
+      %{
+        name: "regular_days_billed",
+        description: "Recurring days at venues that have a billing type",
+        value: format_days(for {day, true} <- recurring_days, do: day)
+      },
+      %{
+        name: "regular_days_non_billed",
+        description: "Recurring days at venues with no billing type, such as a park",
+        value: format_days(for {day, false} <- recurring_days, do: day)
       },
       %{
         name: "membership_name",
@@ -126,17 +138,25 @@ defmodule Oas.Config.ContentTemplate do
       |> Oas.Repo.one()
   end
 
-  # The days venues have a recurring time on, Monday first:
-  # "Tuesday, Thursday & Sunday"
-  defp regular_days() do
+  # The days venues have a recurring time on, as {day_of_week, billed?}
+  # pairs. A venue is billed when it has a billing type, so a hired hall is
+  # and a park isn't.
+  defp recurring_days() do
     from(twt in Oas.Trainings.TrainingWhereTime,
+      inner_join: tw in assoc(twt, :training_where),
       where: twt.recurring == true and not is_nil(twt.day_of_week),
       distinct: true,
-      select: twt.day_of_week,
-      order_by: [asc: twt.day_of_week]
+      select: {twt.day_of_week, not is_nil(tw.billing_type)}
     )
     |> Oas.Repo.all()
+  end
+
+  # Monday first: "Tuesday, Thursday & Sunday"
+  defp format_days(days) do
+    days
     |> Enum.filter(&(&1 in 1..7))
+    |> Enum.uniq()
+    |> Enum.sort()
     |> Enum.map(&Enum.at(@day_names, &1 - 1))
     |> join_list()
   end

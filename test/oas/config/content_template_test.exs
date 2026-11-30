@@ -83,6 +83,24 @@ defmodule Oas.Config.ContentTemplateTest do
                "our Tuesday, Thursday &amp; Sunday sessions"
     end
 
+    test "billed and non billed venues have their own lists" do
+      hall = venue("Hall")
+      {:ok, hall} =
+        hall
+        |> Oas.Trainings.TrainingWhere.changeset(%{billing_type: :fixed, billing_config: %{fixed: "40"}})
+        |> Oas.Repo.update()
+      park = venue("Park")
+      venue_time(hall, %{day_of_week: 7, recurring: true})
+      venue_time(hall, %{day_of_week: 2, recurring: true})
+      venue_time(park, %{day_of_week: 6, recurring: true})
+      venue_time(park, %{day_of_week: 2, recurring: true})
+
+      assert ContentTemplate.render(
+               "{{ regular_days_billed }} | {{ regular_days_non_billed }} | {{ regular_days }}",
+               @today
+             ) == "Tuesday &amp; Sunday | Tuesday &amp; Saturday | Tuesday, Saturday &amp; Sunday"
+    end
+
     test "two days, one day and none" do
       hall = venue("Hall")
       assert ContentTemplate.render("[{{ regular_days }}]", @today) == "[]"
