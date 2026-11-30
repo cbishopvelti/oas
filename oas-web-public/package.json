@@ -19,6 +19,7 @@
     "graphql": "^16.6.0",
     "html-react-parser": "^5.2.7",
     "js-cookie": "^3.0.5",
+    "leaflet": "^1.9.4",
     "moment": "^2.29.4",
     "phoenix": "^1.8.1",
     "react": "^18.2.0",

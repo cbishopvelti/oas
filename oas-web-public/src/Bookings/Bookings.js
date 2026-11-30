@@ -1,9 +1,13 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, Fragment } from 'react';
 import {
   Box, TableContainer, Table, TableHead,
   TableBody, TableCell, TableRow, Button,
-  FormHelperText
+  FormHelperText, Link, IconButton, Collapse, Stack
 } from '@mui/material';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import CheckIcon from '@mui/icons-material/Check';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { useQuery, gql, useMutation, useSubscription } from '@apollo/client';
 import { has, get } from 'lodash';
 import moment from 'moment';
@@ -11,6 +15,7 @@ import { useOutletContext, redirect, useNavigate } from 'react-router-dom';
 import { UndoButton } from './UndoButton';
 import { CreditWarning } from './CreditWarning';
 import { parseErrors } from '../Members/MembershipForm';
+import { VenueMap, mapQuery } from './VenueMap';
 
 const canUndo = ({
   user
@@ -43,10 +48,88 @@ const canUndo = ({
   return false;
 }
 
+const copyText = async (text) => {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  // Older browsers, and pages not served over https
+  const input = document.createElement("textarea");
+  input.value = text;
+  input.style.position = "fixed";
+  input.style.opacity = "0";
+  document.body.appendChild(input);
+  input.select();
+  try {
+    if (!document.execCommand("copy")) {
+      throw new Error("copy failed");
+    }
+  } finally {
+    document.body.removeChild(input);
+  }
+}
+
+const CopyAddress = ({ address }) => {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) {
+      return;
+    }
+    const timeout = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timeout);
+  }, [copied]);
+
+  const onClick = async () => {
+    try {
+      await copyText(address);
+      setCopied(true);
+    } catch (error) {
+      console.error("Could not copy the address", error);
+    }
+  }
+
+  return <IconButton
+    size="small"
+    title={copied ? "Copied" : `Copy address: ${address}`}
+    aria-label={copied ? "Address copied" : "Copy address"}
+    onClick={onClick}>
+    {copied ? <CheckIcon fontSize="small" color="success" /> : <ContentCopyIcon fontSize="small" />}
+  </IconButton>
+}
+
+// The venue name, linked to Google Maps when it has an address or a pin, with
+// buttons to copy the address and to show the map in the row below.
+const Where = ({ training, open, onToggle }) => {
+  const query = mapQuery(training);
+  const address = (training.address || "").trim();
+
+  if (!query) {
+    return training.where;
+  }
+  return <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+    <Link
+      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={address || "Open in Google Maps"}>{training.where}</Link>
+    {address && <CopyAddress address={address} />}
+    <IconButton
+      size="small"
+      title={open ? "Hide map" : "Show map"}
+      aria-label={open ? "Hide map" : "Show map"}
+      aria-expanded={open}
+      onClick={onToggle}>
+      {open ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
+    </IconButton>
+  </Stack>
+}
+
 export const Bookings = () => {
   const [state, setState] = useState({
     update: 0
   })
+  // Ids of the events whose map is showing
+  const [mapOpen, setMapOpen] = useState({});
   const [{ user, userLoading }] = useOutletContext();
 
   const navigate = useNavigate();
@@ -61,6 +144,9 @@ export const Bookings = () => {
       public_bookings {
         id,
         where,
+        address,
+        latitude,
+        longitude,
         when,
         start_time,
         full,
@@ -77,6 +163,9 @@ export const Bookings = () => {
       user_bookings {
         id,
         where,
+        address,
+        latitude,
+        longitude,
         when,
         start_time,
         booking_cutoff,
@@ -163,8 +252,16 @@ export const Bookings = () => {
       </TableHead>
       <TableBody>
         {get(data, "user_bookings", []).map((training, i) => {
-          return <TableRow key={i} sx={{tableLayout: "fixed", width: "100%"}}>
-            <TableCell sx={{width: "20%"}}>{training.where}</TableCell>
+          const query = mapQuery(training);
+          const open = !!query && !!mapOpen[training.id];
+          return <Fragment key={training.id}>
+          <TableRow sx={{tableLayout: "fixed", width: "100%", ...(query ? {"& > td": {borderBottom: "unset"}} : {})}}>
+            <TableCell sx={{width: "20%"}}>
+              <Where
+                training={training}
+                open={open}
+                onToggle={() => setMapOpen((mapOpen) => ({...mapOpen, [training.id]: !mapOpen[training.id]}))} />
+            </TableCell>
             <TableCell sx={{width: "20%"}}>{training.when}</TableCell>
             <TableCell sx={{ width: "20%" }}>{training.start_time && moment(training.start_time, "HH:mm:ss").format("HH:mm")}</TableCell>
             <TableCell sx={{width: "20%"}}>{training.price}</TableCell>
@@ -189,6 +286,21 @@ export const Bookings = () => {
               {has(errors, `limit-${training.id}`) && <FormHelperText error={true}>{get(errors, `limit-${training.id}`, []).join(" ")}</FormHelperText>}
             </TableCell>
           </TableRow>
+          {query && <TableRow>
+            <TableCell colSpan={5} sx={{py: 0}}>
+              <Collapse in={open} timeout="auto" unmountOnExit>
+                <Box sx={{py: 2}}>
+                  {training.address && <Box sx={{mb: 1}}>{training.address}</Box>}
+                  <VenueMap
+                    name={training.where}
+                    address={training.address}
+                    latitude={training.latitude}
+                    longitude={training.longitude} />
+                </Box>
+              </Collapse>
+            </TableCell>
+          </TableRow>}
+          </Fragment>
         })}
       </TableBody>
     </Table></TableContainer>}

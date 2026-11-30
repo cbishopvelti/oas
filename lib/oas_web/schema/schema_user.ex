@@ -15,6 +15,10 @@ defmodule OasWeb.Schema.SchemaUser do
   object :user_bookings do
     field :id, :integer
     field :where, :string
+    # The venue's optional location, so the page can link to a map
+    field :address, :string
+    field :latitude, :float
+    field :longitude, :float
     field :when, :string
     field :start_time, :string
     field :booking_cutoff, :string
@@ -70,6 +74,9 @@ defmodule OasWeb.Schema.SchemaUser do
               %{
                 id: training.id,
                 where: training.training_where.name,
+                address: training.training_where.address,
+                latitude: training.training_where.latitude,
+                longitude: training.training_where.longitude,
                 when: training.when,
                 start_time: training.start_time || Map.get(training_where_time || %{}, :start_time, nil),
                 commitment: training.commitment,
@@ -117,6 +124,9 @@ defmodule OasWeb.Schema.SchemaUser do
           %{
             id: Map.get(booking, :id),
             where: Map.get(booking, :training_where) |> Map.get(:name),
+            address: booking.training_where.address,
+            latitude: booking.training_where.latitude,
+            longitude: booking.training_where.longitude,
             when: Map.get(booking, :when),
             start_time: booking.start_time || Map.get(training_where_time || %{}, :start_time, nil),
             booking_cutoff: Oas.Trainings.TrainingWhereTime.get_booking_cutoff(Map.get(booking, :attendance, []) |> List.first() |> case do
