@@ -66,10 +66,11 @@ export const CopyAddress = ({ address }) => {
   </IconButton>
 }
 
+const NARROW_MAP = "@container (max-width: 700px)";
+
 // The venue's name and address, with a copy button, in the top left of the
-// map. Google's own card sits there on its map and can't be changed (for a
-// pin placed by coordinates it only says "Place info couldn't load"), so this
-// one covers it.
+// map. It stands in for Google's own card, which can't be changed and for a pin
+// placed by coordinates only says "Place info couldn't load".
 const PlaceCard = ({ name, address, query }) => {
   const [qrOpen, setQrOpen] = useState(false);
   const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
@@ -81,10 +82,15 @@ const PlaceCard = ({ name, address, query }) => {
 
   return <Box sx={{
     position: "absolute", top: 10, left: 10, zIndex: 1001,
-    width: 300, maxWidth: "calc(100% - 20px)", minHeight: 110, boxSizing: "border-box",
+    width: 300, boxSizing: "border-box",
     maxHeight: "calc(100% - 20px)", overflowY: "auto",
     p: 1.5, backgroundColor: "#fff", color: "#222", borderRadius: "2px",
-    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.3)"
+    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.3)",
+    // On a narrow map the card would sit on top of the pin, so it goes above the map instead
+    [NARROW_MAP]: {
+      position: "static", width: "auto", maxHeight: "none", flex: "none",
+      boxShadow: "none", px: 0
+    }
   }} data-testid="venue-place-card">
     <Box sx={{ fontWeight: "bold" }}>{name}</Box>
     {address && <Stack direction="row" spacing={0.5} sx={{ alignItems: "flex-start" }}>
@@ -121,6 +127,13 @@ const PlaceCard = ({ name, address, query }) => {
   </Box>
 }
 
+// Google's own card sits in the top left of its map, about 150px tall. The map
+// is made that much taller and moved up, so the card is cut off above the top
+// edge and ours shows in its place. The bottom edge, with Google's logo and
+// terms, stays where it is.
+const GOOGLE_CARD_HEIGHT = 160;
+const MAP_HEIGHT = 350;
+
 // A venue on Google Maps
 export const VenueMap = ({ name, address, latitude, longitude }) => {
   const query = mapQuery({ address, latitude, longitude });
@@ -147,25 +160,37 @@ export const VenueMap = ({ name, address, latitude, longitude }) => {
     }
   }
 
-  return <Box ref={frame} sx={{ position: "relative", height: fullscreen ? "100%" : 350, backgroundColor: "#fff" }}>
+  return <Box ref={frame} sx={{
+    position: "relative", display: "flex", flexDirection: "column", containerType: "inline-size",
+    height: fullscreen ? "100%" : "auto", backgroundColor: "#fff",
+    ...(fullscreen ? { [NARROW_MAP]: { px: 1.5 } } : {})
+  }}>
     <PlaceCard name={name} address={(address || "").trim()} query={query} />
-    <iframe
-      title={`Map of ${name}`}
-      src={`https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=16&output=embed`}
-      style={{ border: 0, width: "100%", height: "100%", display: "block" }}
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      allowFullScreen />
-    {document.fullscreenEnabled && <IconButton
-      title={fullscreen ? "Exit full screen" : "Full screen"}
-      aria-label={fullscreen ? "Exit full screen" : "Full screen"}
-      onClick={toggleFullscreen}
-      sx={{
-        position: "absolute", top: 8, right: 8, zIndex: 1001,
-        backgroundColor: "#fff", color: "#333", boxShadow: 2,
-        "&:hover": { backgroundColor: "#eee" }
-      }}>
-      {fullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
-    </IconButton>}
+    <Box sx={{
+      position: "relative", overflow: "hidden",
+      ...(fullscreen ? { flex: 1, minHeight: 0 } : { height: MAP_HEIGHT })
+    }}>
+      <iframe
+        title={`Map of ${name}`}
+        src={`https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=16&output=embed`}
+        style={{
+          border: 0, display: "block", position: "absolute", left: 0,
+          top: -GOOGLE_CARD_HEIGHT, width: "100%", height: `calc(100% + ${GOOGLE_CARD_HEIGHT}px)`
+        }}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        allowFullScreen />
+      {document.fullscreenEnabled && <IconButton
+        title={fullscreen ? "Exit full screen" : "Full screen"}
+        aria-label={fullscreen ? "Exit full screen" : "Full screen"}
+        onClick={toggleFullscreen}
+        sx={{
+          position: "absolute", top: 8, right: 8, zIndex: 1001,
+          backgroundColor: "#fff", color: "#333", boxShadow: 2,
+          "&:hover": { backgroundColor: "#eee" }
+        }}>
+        {fullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
+      </IconButton>}
+    </Box>
   </Box>
 }
