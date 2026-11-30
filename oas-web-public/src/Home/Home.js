@@ -65,7 +65,7 @@ export const Home = () => {
       return `${index == 0 ? '' : ', '}${quantity} token${quantity != 1 ? 's' : ''} cost${quantity == 1 ? 's' : ''} ${value * quantity} GBP`
     })}. Tokens are non refundable and expire after {get(data, 'public_config_tokens.token_expiry_days', 'loading')} days, but they can be transferred to other members.</p>}
   </Box>
-  {nextTraining && <Box sx={{ flex: { xs: "1 1 100%", md: "0 0 420px" }, minWidth: 0, maxWidth: "100%" }}>
+  {nextTraining && <Box sx={{ flex: { xs: "1 1 100%", md: "0 0 420px" }, minWidth: 0, maxWidth: "100%", position: { md: "sticky" }, top: { md: 16 } }}>
     <NextTraining training={nextTraining} enableBooking={enableBooking} />
   </Box>}
   </Box>

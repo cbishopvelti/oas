@@ -3,19 +3,28 @@ import { Link } from 'react-router-dom';
 import moment from 'moment';
 import { VenueMap } from '../Bookings/VenueMap';
 
+// "5 Credits", "1 Credit", "4.50 Credits"
+const credits = (amount) => {
+  const number = Number.isInteger(amount) ? `${amount}` : amount.toFixed(2);
+  return `${number} ${amount === 1 ? "Credit" : "Credits"}`;
+}
+
 // The next upcoming training: where it is, when, what it costs the visitor
 // and a map of the venue.
 export const NextTraining = ({ training, enableBooking }) => {
   const price = training.price !== null && training.price !== undefined && !isNaN(Number(training.price))
-    ? `£${Number(training.price).toFixed(2)}`
+    ? credits(Number(training.price))
     : null;
 
   return <Box
     component="aside"
     data-testid="next-training"
     sx={{
-      border: "1px solid rgba(0, 0, 0, 0.12)", borderRadius: 1, overflow: "hidden",
-      backgroundColor: "#fff"
+      borderRadius: 1, overflow: "hidden",
+      backgroundColor: "#f1ecfb", boxSizing: "border-box",
+      // As tall as the screen, less the page's padding, so the map runs to
+      // the bottom of it
+      display: "flex", flexDirection: "column", height: "calc(100vh - 32px)"
     }}>
     <Box sx={{ p: 2 }}>
       <Box sx={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.08em", color: "text.secondary" }}>Next training</Box>
@@ -37,10 +46,13 @@ export const NextTraining = ({ training, enableBooking }) => {
           sx={{ marginLeft: "auto" }}>Book</Button>}
       </Box>
     </Box>
-    <VenueMap
-      name={training.where}
-      address={training.address}
-      latitude={training.latitude}
-      longitude={training.longitude} />
+    <Box sx={{ flex: "1 1 auto", minHeight: 250 }}>
+      <VenueMap
+        name={training.where}
+        address={training.address}
+        latitude={training.latitude}
+        longitude={training.longitude}
+        height="100%" />
+    </Box>
   </Box>
 }

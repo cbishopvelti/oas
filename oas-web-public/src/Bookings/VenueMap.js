@@ -122,8 +122,9 @@ const PlaceCard = ({ name, address, query }) => {
   </Box>
 }
 
-// A venue on Google Maps
-export const VenueMap = ({ name, address, latitude, longitude }) => {
+// A venue on Google Maps. `height` is any CSS height, for a map that fills
+// its container.
+export const VenueMap = ({ name, address, latitude, longitude, height = 350 }) => {
   const query = mapQuery({ address, latitude, longitude });
   const frame = useRef(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -148,7 +149,7 @@ export const VenueMap = ({ name, address, latitude, longitude }) => {
     }
   }
 
-  return <Box ref={frame} sx={{ position: "relative", height: fullscreen ? "100%" : 350, backgroundColor: "#fff" }}>
+  return <Box ref={frame} sx={{ position: "relative", height: fullscreen ? "100%" : height, backgroundColor: "#fff" }}>
     <PlaceCard name={name} address={(address || "").trim()} query={query} />
     <iframe
       title={`Map of ${name}`}
