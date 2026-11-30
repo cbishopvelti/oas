@@ -42,6 +42,21 @@ Start the server: ```iex -S mix phx.server```
 Start the admin ui ```cd oas-web && npm run start && cd ../```
 Start the public ui ```cd oas-web-public && npm run start && cd ../```
 
+#### With clawswap
+
+[clawswap](https://github.com/cbishopvelti/clawswap) runs the three dev servers above in one zellij or tmux session and switches the checkout between branches and pull requests. Its settings are in [clawswap.exs](clawswap.exs).
+
+Install clawswap once ([instructions](https://cbishopvelti.github.io/clawswap/install.html)), then from this folder:
+
+```bash
+clawswap doctor      # checks what it needs is installed
+clawswap up          # mix deps.get, migrations and npm install as needed, then the servers
+clawswap switch 81   # a branch name or a PR number
+clawswap down
+```
+
+The branch list is at http://127.0.0.1:27390/p/oas.
+
 To setup an admin user, register through the UI then reset your password. In the dev environment, the reset email will be available at /dev/mailbox.
 Open the sqlite database manually and set is_admin to true for that user.
 
