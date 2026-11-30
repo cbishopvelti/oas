@@ -1,5 +1,7 @@
-import { FormControl, TextField, Box, Button, Stack, Link as MuiLink } from "@mui/material";
-import { useEffect, useState } from "react";
+import { FormControl, TextField, Box, Button, Stack, IconButton, Link as MuiLink } from "@mui/material";
+import FullscreenIcon from '@mui/icons-material/Fullscreen';
+import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
+import { useEffect, useRef, useState } from "react";
 import { get, has } from 'lodash';
 
 const hasValue = (value) => value !== null && value !== undefined && `${value}`.trim() !== "";
@@ -35,18 +37,50 @@ const useDebounced = (value, delay) => {
 
 export const VenueMap = ({ address, latitude, longitude }) => {
   const query = useDebounced(mapQuery({ address, latitude, longitude }), 700);
+  const frame = useRef(null);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setFullscreen(!!frame.current && document.fullscreenElement === frame.current);
+    }
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
+  }, []);
+
   if (!query) {
     return null;
   }
 
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else if (frame.current?.requestFullscreen) {
+      frame.current.requestFullscreen().catch(() => {});
+    }
+  }
+
   return <Box>
-    <iframe
-      title="Venue map"
-      src={`https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=16&output=embed`}
-      style={{ border: 0, width: "100%", height: 350 }}
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      allowFullScreen />
+    <Box ref={frame} sx={{ position: "relative", height: fullscreen ? "100%" : 350, backgroundColor: "#fff" }}>
+      <iframe
+        title="Venue map"
+        src={`https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=16&output=embed`}
+        style={{ border: 0, width: "100%", height: "100%", display: "block" }}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        allowFullScreen />
+      {document.fullscreenEnabled && <IconButton
+        title={fullscreen ? "Exit full screen" : "Full screen"}
+        aria-label={fullscreen ? "Exit full screen" : "Full screen"}
+        onClick={toggleFullscreen}
+        sx={{
+          position: "absolute", top: 8, right: 8,
+          backgroundColor: "#fff", color: "#333", boxShadow: 2,
+          "&:hover": { backgroundColor: "#eee" }
+        }}>
+        {fullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
+      </IconButton>}
+    </Box>
     <MuiLink
       href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`}
       target="_blank"
