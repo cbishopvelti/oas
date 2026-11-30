@@ -3,8 +3,11 @@ import { get, has } from 'lodash'
 import { useMutation, gql, useQuery } from "@apollo/client"
 import { useState, useEffect } from "react"
 import { Box, Stack, Alert, TextField,
-  FormControl, Button, FormControlLabel, Switch, FormHelperText
+  FormControl, Button, FormControlLabel, Switch, FormHelperText, Typography,
+  Table, TableBody, TableCell, TableHead, TableRow, Collapse, IconButton
 } from "@mui/material"
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { useOutletContext } from "react-router-dom"
 
 const onChange = ({formData, setFormData, key, isCheckbox}) => (event) => {
@@ -25,6 +28,7 @@ const onChange = ({formData, setFormData, key, isCheckbox}) => (event) => {
 export const ConfigContent = () => {
 
   const [data, setData] = useState({})
+  const [placeholdersOpen, setPlaceholdersOpen] = useState(false)
   const { setTitle } = useOutletContext();
 
   const { data: gqlData, refetch } = useQuery(gql`
@@ -33,6 +37,11 @@ export const ConfigContent = () => {
         content
         bacs
         show_next_training
+      }
+      config_content_variables {
+        name
+        description
+        value
       }
     }
   `)
@@ -103,6 +112,44 @@ export const ConfigContent = () => {
             helperText={get(errors, 'content', []). join(" ")}
             />
       </FormControl>
+      <Box sx={{mb: 2, width: '100%', overflowX: 'auto'}}>
+        <Box
+          sx={{display: 'flex', alignItems: 'center', cursor: 'pointer'}}
+          onClick={() => setPlaceholdersOpen(!placeholdersOpen)}>
+          <IconButton
+            size="small"
+            aria-label={placeholdersOpen ? "Hide placeholders" : "Show placeholders"}
+            aria-expanded={placeholdersOpen}>
+            {placeholdersOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+          </IconButton>
+          <Typography variant="subtitle1">Placeholders</Typography>
+        </Box>
+        <Collapse in={placeholdersOpen}>
+        <Typography variant="body2" color="text.secondary">
+          Type a placeholder into the home page content and the public site
+          shows its current value instead, for
+          example: {'<p>Full membership costs {{ membership_fee }} credits until the {{ membership_end }}.</p>'}
+        </Typography>
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              <TableCell>Placeholder</TableCell>
+              <TableCell>Shows</TableCell>
+              <TableCell>Current value</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {get(gqlData, "config_content_variables", []).map(({name, description, value}) => (
+              <TableRow key={name}>
+                <TableCell><code>{`{{ ${name} }}`}</code></TableCell>
+                <TableCell>{description}</TableCell>
+                <TableCell>{value || <em>none</em>}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        </Collapse>
+      </Box>
       <FormControl fullWidth sx={{mb: 2}}>
         <FormControlLabel
           control={

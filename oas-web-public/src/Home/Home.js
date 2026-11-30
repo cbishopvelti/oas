@@ -1,4 +1,4 @@
-import { Link, useOutletContext } from "react-router-dom"
+import { useOutletContext, useNavigate } from "react-router-dom"
 import { Box } from "@mui/material"
 import { NextTraining } from "./NextTraining"
 import { useQuery, gql } from "@apollo/client"
@@ -44,6 +44,35 @@ export const Home = () => {
     fetchPolicy: "cache-and-network"
   })
   const [{ enableBooking, user, userLoading }] = useOutletContext();
+  const navigate = useNavigate();
+
+  // Links in the content to pages of this site (<a href="/register">) change
+  // page without a full reload. Links elsewhere, new tab links, downloads
+  // and modified clicks are left to the browser.
+  const onContentClick = (event) => {
+    if (event.defaultPrevented || event.button !== 0 ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    const link = event.target.closest ? event.target.closest("a[href]") : null;
+    if (!link || !event.currentTarget.contains(link)) {
+      return;
+    }
+    const target = link.getAttribute("target");
+    if ((target && target !== "_self") || link.hasAttribute("download")) {
+      return;
+    }
+    const url = new URL(link.href, window.location.href);
+    if (url.origin !== window.location.origin) {
+      return;
+    }
+    // Only a jump within this page: the browser scrolls to it
+    if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) {
+      return;
+    }
+    event.preventDefault();
+    navigate(url.pathname + url.search + url.hash);
+  };
 
   // Move on to the following event when this one starts
   const startsAt = get(data, "public_next_training.starts_at");
@@ -69,12 +98,11 @@ export const Home = () => {
   <Box sx={{ flex: { xs: "1 1 100%", md: "1 1 0" }, minWidth: 0 }}>
     <h1>Oxfordshire Acro Society</h1>
     <p>This is the virtual home of the Oxfordshire Acro Society.</p>
-    <p>If you are joining for the first time, please go to “register” in the menu and sign up. You can come to 3 sessions as a temporary member before you must become a full member, full membership for this season runs until the 31st of October and is 12 GBP. Please register <Link to="/register">here</Link></p>
 
-    <div dangerouslySetInnerHTML={{ __html: get(data, "public_config_config.content", "")}}>
+    <div onClick={onContentClick} dangerouslySetInnerHTML={{ __html: get(data, "public_config_config.content", "")}}>
     </div>
 
-    {get(data, "public_config_config.credits") && <p>We run a credit system, Credits are non refundable and expire after {get(data, 'public_config_tokens.token_expiry_days', 'loading')} days, but they can be transferred to other members.</p>}
+    {get(data, "public_config_config.credits") && <p>Credits are non refundable and expire after {get(data, 'public_config_tokens.token_expiry_days', 'loading')} days, but they can be transferred to other members.</p>}
 
     {!get(data, "public_config_config.credits") && <p>We run a token system. Participating in indoor jams and trainings cost 1 token per session. {get(data, 'public_config_tokens.tokens', []).map(({ value, quantity }, index) => {
       let start = '';

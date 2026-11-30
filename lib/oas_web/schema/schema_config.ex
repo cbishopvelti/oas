@@ -31,9 +31,20 @@ defmodule OasWeb.Schema.SchemaConfig do
     field :context, :string
   end
 
+  object :config_content_variable do
+    field :name, :string
+    field :description, :string
+    field :value, :string
+  end
+
   object :public_config_config do
     field :enable_booking, :boolean
-    field :content, :string
+    # Placeholders ({{ membership_fee }} etc.) are filled in for the public site
+    field :content, :string do
+      resolve fn %{content: content}, _, _ ->
+        {:ok, Oas.Config.ContentTemplate.render(content)}
+      end
+    end
     field :credits, :boolean
     field :show_next_training, :boolean
   end
@@ -71,6 +82,11 @@ defmodule OasWeb.Schema.SchemaConfig do
           |> Oas.Repo.one
 
         {:ok, result}
+      end
+    end
+    field :config_content_variables, list_of(:config_content_variable) do
+      resolve fn _, _, _ ->
+        {:ok, Oas.Config.ContentTemplate.variables()}
       end
     end
     field :public_config_config, :public_config_config do
