@@ -9,6 +9,12 @@ defmodule Oas.Trainings.TrainingWhere do
     field :credit_amount, :decimal
     field :limit, :integer
 
+    # Optional. With an address and no coordinates the map is placed from the
+    # address; coordinates, when set, are where the pin goes.
+    field :address, :string
+    field :latitude, :float
+    field :longitude, :float
+
     field :billing_type, Ecto.Enum, values: [:per_hour, :per_attendee, :fixed]
     field :billing_config, :map
     belongs_to :gocardless, Oas.Gocardless.GocardlessEcto, foreign_key: :gocardless_id, on_replace: :nilify
@@ -86,6 +92,7 @@ defmodule Oas.Trainings.TrainingWhere do
   def changeset(changeset, params \\ %{}) do
     changeset
     |> Ecto.Changeset.cast(params, [:name, :credit_amount, :limit,
+      :address, :latitude, :longitude,
       :billing_type, :billing_config],
       empty_values:  [[], nil, %{}] ++ Ecto.Changeset.empty_values()
     )
@@ -93,6 +100,57 @@ defmodule Oas.Trainings.TrainingWhere do
     |> validate_credit_amount
     |> validate_and_set_billing_config
     |> validate_per_hour
+    |> update_change(:address, &trim_to_nil/1)
+    |> validate_length(:address, max: 255)
+    |> validate_number(:latitude, greater_than_or_equal_to: -90, less_than_or_equal_to: 90)
+    |> validate_number(:longitude, greater_than_or_equal_to: -180, less_than_or_equal_to: 180)
+    |> validate_coordinate_pair
+  end
+
+  defp trim_to_nil(nil), do: nil
+  defp trim_to_nil(value) do
+    case String.trim(value) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
+  defp validate_coordinate_pair(changeset) do
+    case {get_field(changeset, :latitude), get_field(changeset, :longitude)} do
+      {nil, nil} -> changeset
+      {nil, _} -> add_error(changeset, :latitude, "Latitude and longitude must be set together.")
+      {_, nil} -> add_error(changeset, :longitude, "Latitude and longitude must be set together.")
+      _ -> changeset
+    end
+  end
+
+  @doc """
+  Fills the coordinates from the address (Oas.Geocode) when an admin saves a
+  venue. Coordinates the admin changed in this save are kept as they are. The
+  address is looked up when the venue has no coordinates, or when the address
+  changed and the coordinates did not (they belong to the old address). If that
+  lookup finds nothing the old coordinates are cleared, so the map follows the
+  new address instead of showing a pin in the old place.
+  """
+  def geocode(%Ecto.Changeset{valid?: false} = changeset), do: changeset
+  def geocode(changeset) do
+    address = get_field(changeset, :address)
+    address_changed? = Map.has_key?(changeset.changes, :address)
+    coordinates_changed? =
+      Map.has_key?(changeset.changes, :latitude) or Map.has_key?(changeset.changes, :longitude)
+    has_coordinates? = not is_nil(get_field(changeset, :latitude))
+
+    cond do
+      is_nil(address) -> changeset
+      has_coordinates? and (coordinates_changed? or not address_changed?) -> changeset
+      true ->
+        case Oas.Geocode.lookup(address) do
+          {:ok, {latitude, longitude}} ->
+            change(changeset, latitude: latitude, longitude: longitude)
+          _ ->
+            change(changeset, latitude: nil, longitude: nil)
+        end
+    end
   end
 
   def get_billing_for_training(%{venue_billing_type: nil}) do

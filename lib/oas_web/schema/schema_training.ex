@@ -27,6 +27,9 @@ defmodule OasWeb.Schema.SchemaTraining do
     field :billing_type, :billing_type
     field :billing_config, :json
     field :limit, :integer
+    field :address, :string
+    field :latitude, :float
+    field :longitude, :float
     field :trainings, list_of(:training)
     field :training_where_time, list_of(:training_where_time)
     field :account_liability, :string do

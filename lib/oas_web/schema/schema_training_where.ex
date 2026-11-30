@@ -78,6 +78,9 @@ defmodule OasWeb.Schema.SchemaTrainingWhere do
       arg :gocardless_name, :string, default_value: nil
       arg :billing_config, :json, default_value: nil
       arg :limit, :integer
+      arg :address, :string
+      arg :latitude, :float
+      arg :longitude, :float
       resolve fn _, args, _ ->
         training_where =
           case args do
@@ -118,6 +121,7 @@ defmodule OasWeb.Schema.SchemaTrainingWhere do
             end
 
         changeset = Oas.Trainings.TrainingWhere.changeset(training_where, args)
+        |> Oas.Trainings.TrainingWhere.geocode()
 
         # 2. Use Ecto.Multi to sequence the disconnect -> delete
         Multi.new()

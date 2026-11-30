@@ -16,6 +16,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { dayToString } from "./VenueTime";
 import { VenueBilling } from "./VenueBilling";
+import { VenueLocation, parseCoordinate } from "./VenueLocation";
 
 
 export const Venue = () => {
@@ -64,6 +65,9 @@ export const Venue = () => {
         billing_config,
         gocardless_name,
         limit,
+        address,
+        latitude,
+        longitude,
         training_where_time {
           id,
           day_of_week,
@@ -103,11 +107,11 @@ export const Venue = () => {
   const [mutate, {error, reset}] = useMutation(gql`
     mutation($id: Int, $name: String!, $credit_amount: String!,
       $billing_type: BillingType, $gocardless_name: String, $billing_config: Json,
-      $limit: Int
+      $limit: Int, $address: String, $latitude: Float, $longitude: Float
     ) {
       training_where(id: $id, name: $name, credit_amount: $credit_amount,
         billing_type: $billing_type, gocardless_name: $gocardless_name, billing_config: $billing_config,
-        limit: $limit
+        limit: $limit, address: $address, latitude: $latitude, longitude: $longitude
       ) {
         id
       }
@@ -130,6 +134,19 @@ export const Venue = () => {
     toSave = {
       ...toSave,
       ...(toSave.billing_type === "" ? { billing_type: null } : {})
+    }
+
+    const latitude = parseCoordinate(variables.latitude, 90)
+    const longitude = parseCoordinate(variables.longitude, 180)
+    if (Number.isNaN(latitude) || Number.isNaN(longitude)) {
+      // VenueLocation shows which one is wrong
+      return;
+    }
+    toSave = {
+      ...toSave,
+      address: (variables.address || "").trim() || null,
+      latitude,
+      longitude
     }
 
     const { data, errors } = await mutate({
@@ -225,6 +242,8 @@ export const Venue = () => {
           helperText={get(errors, "limit", []).join(" ")}
           />
       </FormControl>
+
+      <VenueLocation formData={formData} setFormData={setFormData} errors={errors} saved={get(data, "training_where")} />
 
       <VenueBilling formData={formData} setFormData={setFormData} errors={errors} onChange={onChange} prefix={""} />
 
