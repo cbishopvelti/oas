@@ -15,7 +15,7 @@ defmodule OasWeb.Schema.UserUndoAttendanceTest do
   """
 
   setup do
-    {:ok, _} = Oas.TestConfig.update_config(%{credits: true, enable_booking: true}, [:credits, :enable_booking])
+    {:ok, _} = Oas.Settings.update_config(%{credits: true, enable_booking: true}, [:credits, :enable_booking])
 
     member = Oas.MembersFixtures.member_fixture()
 
@@ -41,7 +41,7 @@ defmodule OasWeb.Schema.UserUndoAttendanceTest do
     [training_a, training_b] =
       for days <- [7, 8] do
         %Oas.Trainings.Training{
-          when: Date.add(Date.utc_today(), days),
+          when: Date.add(Oas.Settings.today(), days),
           notes: "",
           training_where_id: venue.id,
           pricing_instance_id: pricing_instance.id,

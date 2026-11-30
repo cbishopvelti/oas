@@ -119,7 +119,7 @@ defmodule OasWeb.Schema.SchemaMembershipPeriod do
         Oas.Members.Membership.add_membership(
           Oas.Repo.get!(Oas.Members.MembershipPeriod, membership_period_id), # membership_period,
           member,
-          %{now: Date.utc_today()}
+          %{now: Oas.Settings.today()}
         )
         |> case do
           {:ok, _} ->

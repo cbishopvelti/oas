@@ -82,7 +82,7 @@ defmodule Oas.Members.Membership do
   Raises if a delete fails, so the surrounding transaction rolls back.
   """
   def maybe_delete_membership(training, member) do
-    config = (from(c in Oas.Config.Config, limit: 1) |> Oas.Repo.one())
+    config = Oas.Settings.get_config()
 
     if config.credits and training.exempt_membership_count != true do
       # Memberships (with their period) this training falls in

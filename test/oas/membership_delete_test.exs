@@ -28,7 +28,7 @@ defmodule Oas.MembershipDeleteTest do
   # temporary_trainings: bookings a member may make before they must join
   defp configure(temporary_trainings, credits \\ true) do
     {:ok, _} =
-      Oas.TestConfig.update_config(
+      Oas.Settings.update_config(
         %{credits: credits, temporary_trainings: temporary_trainings},
         [:credits, :temporary_trainings]
       )

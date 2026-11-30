@@ -13,7 +13,7 @@ defmodule Oas.MergeMembersTest do
   @lua "return 10"
 
   setup do
-    {:ok, _} = Oas.TestConfig.update_config(%{credits: true}, [:credits])
+    {:ok, _} = Oas.Settings.update_config(%{credits: true}, [:credits])
 
     from_member = Oas.MembersFixtures.member_fixture()
     to_member = Oas.MembersFixtures.member_fixture()
@@ -311,7 +311,7 @@ defmodule Oas.MergeMembersTest do
   end
 
   defp membership_period do
-    {:ok, _} = Oas.TestConfig.update_config(%{temporary_trainings: 0}, [:temporary_trainings])
+    {:ok, _} = Oas.Settings.update_config(%{temporary_trainings: 0}, [:temporary_trainings])
 
     %Oas.Members.MembershipPeriod{
       name: "2025",

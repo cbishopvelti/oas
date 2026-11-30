@@ -17,7 +17,7 @@ defmodule Oas.AttendanceAfterCommitTest do
   @lua "return 10"
 
   setup do
-    {:ok, _} = Oas.TestConfig.update_config(%{credits: true}, [:credits])
+    {:ok, _} = Oas.Settings.update_config(%{credits: true}, [:credits])
 
     # No credit, so any charge takes the member below zero and warrants a warning.
     member = Oas.MembersFixtures.member_fixture()
@@ -276,7 +276,7 @@ defmodule Oas.AttendanceAfterCommitTest do
 
   describe "add_attendance with a membership fee" do
     setup ctx do
-      {:ok, _} = Oas.TestConfig.update_config(%{temporary_trainings: 0}, [:temporary_trainings])
+      {:ok, _} = Oas.Settings.update_config(%{temporary_trainings: 0}, [:temporary_trainings])
 
       period =
         %Oas.Members.MembershipPeriod{

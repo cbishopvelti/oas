@@ -8,8 +8,8 @@ defmodule Oas.Mail.Background do
   stay synchronous and do not use this.
 
   `run/2` starts `fun` under `Oas.TaskSupervisor` and returns the task's
-  `{:ok, pid}`. `fun` should return `{:error, reason}` when sending failed, and anything
-  else when it sent or there was nothing to send.
+  `{:ok, pid}`. `fun` should return what `Oas.Mail.deliver/4` returns, or
+  anything other than `{:error, _}` when there was nothing to send.
 
   When `fun` returns `{:error, reason}`, raises or exits, the failure is
   logged and an admin global warning is raised under `#{inspect(:mail_failed)}`.
@@ -69,7 +69,12 @@ defmodule Oas.Mail.Background do
     reason = format_reason(reason)
     Logger.error("#{description} failed to send: #{reason}")
 
-    at = DateTime.utc_now() |> Calendar.strftime("%Y-%m-%d %H:%M:%S UTC")
+    at =
+      try do
+        Oas.Settings.now() |> Calendar.strftime("%Y-%m-%d %H:%M:%S")
+      rescue
+        _ -> DateTime.utc_now() |> Calendar.strftime("%Y-%m-%d %H:%M:%S")
+      end
 
     Oas.Gocardless.send_warning(
       @warning_key,

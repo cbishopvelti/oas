@@ -11,7 +11,7 @@ defmodule Oas.MembershipRollbackTest do
   setup do
     # temporary_trainings 0: the first booking makes the member join
     {:ok, _} =
-      Oas.TestConfig.update_config(%{credits: true, temporary_trainings: 0}, [:credits, :temporary_trainings])
+      Oas.Settings.update_config(%{credits: true, temporary_trainings: 0}, [:credits, :temporary_trainings])
 
     member = Oas.MembersFixtures.member_fixture()
 
