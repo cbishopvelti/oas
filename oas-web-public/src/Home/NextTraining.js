@@ -81,6 +81,8 @@ export const NextTraining = ({ training, enableBooking, user, userLoading, refet
             href={mapUrl(query)}
             target="_blank"
             rel="noopener noreferrer"
+            color="inherit"
+            underline="hover"
             title={address || "Open in Google Maps"}>{training.where}</Link> : training.where}
         </Box>
         {hasMap && address && <CopyAddress address={address} />}
