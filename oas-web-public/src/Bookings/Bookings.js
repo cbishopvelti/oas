@@ -15,7 +15,8 @@ import { CreditWarning } from './CreditWarning';
 import { parseErrors } from '../Members/MembershipForm';
 import { VenueMap, CopyAddress, MapQrCode, ShareMap, mapQuery, mapUrl, addressLine } from './VenueMap';
 
-const canUndo = ({
+// When the member's booking can be undone until, or false
+export const canUndo = ({
   user
 }) => (booking) => {
   if (booking.inserted_by_member_id !== user.id) {

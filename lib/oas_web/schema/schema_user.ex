@@ -21,6 +21,8 @@ defmodule OasWeb.Schema.SchemaUser do
     field :longitude, :float
     field :when, :string
     field :start_time, :string
+    # The moment the event starts (UTC), when it has a start time
+    field :starts_at, :string
     field :booking_cutoff, :string
     field :attendance_id, :integer
     field :inserted_by_member_id, :integer
@@ -56,44 +58,46 @@ defmodule OasWeb.Schema.SchemaUser do
 
         case config.enable_booking do
           true ->
-            attendance_counts =
-              from a in Oas.Trainings.Attendance,
-                group_by: a.training_id,
-                select: %{training_id: a.training_id, count: count(a.id)}
-
-            result = from(trai in Oas.Trainings.Training,
-              left_join: ac in subquery(attendance_counts), on: ac.training_id == trai.id,
-              preload: [:pricing_instance, training_where: [:training_where_time]],
-              where: trai.when >= ^Date.utc_today() and trai.is_active == true,
-              order_by: [asc: trai.when, desc: trai.id],
-              select: {trai, coalesce(ac.count, 0)}
-            ) |> Oas.Repo.all
-            |> Enum.map(fn {training, count} ->
-              training_where_time = Oas.Trainings.TrainingWhereTime.find_training_where_time(training, training.training_where.training_where_time)
-
-              %{
-                id: training.id,
-                where: training.training_where.name,
-                address: training.training_where.address,
-                latitude: training.training_where.latitude,
-                longitude: training.training_where.longitude,
-                when: training.when,
-                start_time: training.start_time || Map.get(training_where_time || %{}, :start_time, nil),
-                commitment: training.commitment,
-                full: case training.limit do
-                  nil -> false
-                  tr_limit -> count >= tr_limit
-                end,
-                price: case Oas.Pricing.CalcAttendance.guest_price(training) do
-                  {:ok, amount} -> Decimal.to_string(amount)
-                  {:error, _} -> nil
-                end
-              }
-            end)
-
-            {:ok, result}
+            {:ok, public_trainings() |> Enum.map(&public_booking/1)}
           _ ->
             {:ok, []}
+        end
+      end
+    end
+
+    # The next upcoming event, for the home page. Returns nothing unless
+    # "Show next training on home page" is on in the config. The price is the
+    # logged in member's own, as on My Bookings, and otherwise what a new
+    # member would pay.
+    field :public_next_training, :user_bookings do
+      resolve fn _, _, %{context: context} ->
+        config = from(c in Oas.Config.Config, select: c) |> Oas.Repo.one
+
+        case config.show_next_training do
+          true ->
+            next = public_trainings()
+            |> Enum.map(fn {training, count} -> {training, count, public_start_time(training)} end)
+            # Today's events drop out once their start time has passed
+            |> Enum.reject(fn {training, _count, start_time} ->
+              Oas.Trainings.TrainingWhereTime.started?(training, start_time)
+            end)
+            |> Enum.min_by(fn {training, _count, start_time} ->
+              # Events with no start time sort as the first of their day
+              {Date.to_erl(training.when), Time.to_erl(start_time || ~T[00:00:00]), training.id}
+            end, fn -> nil end)
+
+            case next do
+              nil -> {:ok, nil}
+              {training, count, _start_time} ->
+                booking = public_booking({training, count})
+
+                case Map.get(context, :current_member) do
+                  %{is_active: true} = member -> {:ok, Map.merge(booking, member_booking(training, member))}
+                  _ -> {:ok, booking}
+                end
+            end
+          _ ->
+            {:ok, nil}
         end
       end
     end
@@ -270,4 +274,86 @@ defmodule OasWeb.Schema.SchemaUser do
     end
   end
 
+
+  # Upcoming active events with how many are attending each, soonest first
+  defp public_trainings do
+    attendance_counts =
+      from a in Oas.Trainings.Attendance,
+        group_by: a.training_id,
+        select: %{training_id: a.training_id, count: count(a.id)}
+
+    from(trai in Oas.Trainings.Training,
+      left_join: ac in subquery(attendance_counts), on: ac.training_id == trai.id,
+      preload: [:pricing_instance, training_where: [:training_where_time]],
+      where: trai.when >= ^Date.utc_today() and trai.is_active == true,
+      order_by: [asc: trai.when, desc: trai.id],
+      select: {trai, coalesce(ac.count, 0)}
+    ) |> Oas.Repo.all
+  end
+
+  # An event's own start time, or the one its venue has for that day
+  defp public_start_time(training) do
+    training_where_time = Oas.Trainings.TrainingWhereTime.find_training_where_time(training, training.training_where.training_where_time)
+
+    training.start_time || Map.get(training_where_time || %{}, :start_time, nil)
+  end
+
+  # A member's own price for an event, and their booking of it if they have
+  # one: the amount they paid when attending, otherwise what booking it
+  # would cost them.
+  defp member_booking(training, member) do
+    attendance = from(a in Oas.Trainings.Attendance,
+      preload: [:credit],
+      where: a.training_id == ^training.id and a.member_id == ^member.id,
+      limit: 1
+    ) |> Oas.Repo.one
+
+    price = case attendance do
+      %{credit: %{amount: amount}} ->
+        Decimal.abs(amount) |> Decimal.to_string()
+      _ ->
+        case Oas.Pricing.CalcAttendance.calculate_price(training, member, distribution_mode: :remaining) do
+          {:error, _} -> nil
+          [{_training, amount} | _] -> Decimal.to_string(amount)
+        end
+    end
+
+    training_where_time = Oas.Trainings.TrainingWhereTime.find_training_where_time(training, training.training_where.training_where_time)
+
+    # What the page needs to offer Undo, as on My Bookings
+    %{
+      price: price,
+      attendance_id: attendance && attendance.id,
+      inserted_by_member_id: attendance && attendance.inserted_by_member_id,
+      inserted_at: attendance && attendance.inserted_at,
+      booking_cutoff: Oas.Trainings.TrainingWhereTime.get_booking_cutoff(attendance && attendance.inserted_at, training, training_where_time)
+    }
+  end
+
+  # What a visitor who isn't logged in may see of an event: the event itself
+  # and the price a new member would pay, nothing about members or bookings.
+  defp public_booking({training, count}) do
+    %{
+      id: training.id,
+      where: training.training_where.name,
+      address: training.training_where.address,
+      latitude: training.training_where.latitude,
+      longitude: training.training_where.longitude,
+      when: training.when,
+      start_time: public_start_time(training),
+      starts_at: case Oas.Trainings.TrainingWhereTime.starts_at(training, public_start_time(training)) do
+        nil -> nil
+        starts_at -> DateTime.to_iso8601(starts_at)
+      end,
+      commitment: training.commitment,
+      full: case training.limit do
+        nil -> false
+        tr_limit -> count >= tr_limit
+      end,
+      price: case Oas.Pricing.CalcAttendance.guest_price(training) do
+        {:ok, amount} -> Decimal.to_string(amount)
+        {:error, _} -> nil
+      end
+    }
+  end
 end
