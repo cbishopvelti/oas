@@ -1,11 +1,9 @@
-import { useState, useEffect, useRef, Fragment } from 'react';
+import { useState, useRef, Fragment } from 'react';
 import {
   Box, TableContainer, Table, TableHead,
   TableBody, TableCell, TableRow, Button,
   FormHelperText, Link, IconButton, Collapse, Stack
 } from '@mui/material';
-import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import CheckIcon from '@mui/icons-material/Check';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { useQuery, gql, useMutation, useSubscription } from '@apollo/client';
@@ -15,7 +13,7 @@ import { useOutletContext, redirect, useNavigate } from 'react-router-dom';
 import { UndoButton } from './UndoButton';
 import { CreditWarning } from './CreditWarning';
 import { parseErrors } from '../Members/MembershipForm';
-import { VenueMap, mapQuery } from './VenueMap';
+import { VenueMap, CopyAddress, mapQuery } from './VenueMap';
 
 const canUndo = ({
   user
@@ -46,55 +44,6 @@ const canUndo = ({
 
 
   return false;
-}
-
-const copyText = async (text) => {
-  if (navigator.clipboard && window.isSecureContext) {
-    await navigator.clipboard.writeText(text);
-    return;
-  }
-  // Older browsers, and pages not served over https
-  const input = document.createElement("textarea");
-  input.value = text;
-  input.style.position = "fixed";
-  input.style.opacity = "0";
-  document.body.appendChild(input);
-  input.select();
-  try {
-    if (!document.execCommand("copy")) {
-      throw new Error("copy failed");
-    }
-  } finally {
-    document.body.removeChild(input);
-  }
-}
-
-const CopyAddress = ({ address }) => {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) {
-      return;
-    }
-    const timeout = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(timeout);
-  }, [copied]);
-
-  const onClick = async () => {
-    try {
-      await copyText(address);
-      setCopied(true);
-    } catch (error) {
-      console.error("Could not copy the address", error);
-    }
-  }
-
-  return <IconButton
-    size="small"
-    title={copied ? "Copied" : `Copy address: ${address}`}
-    aria-label={copied ? "Address copied" : "Copy address"}
-    onClick={onClick}>
-    {copied ? <CheckIcon fontSize="small" color="success" /> : <ContentCopyIcon fontSize="small" />}
-  </IconButton>
 }
 
 // The venue name, linked to Google Maps when it has an address or a pin, with

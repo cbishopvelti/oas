@@ -40,7 +40,9 @@ const OsmMap = ({ address, latitude, longitude }) => {
 
   useEffect(() => {
     let stale = false;
-    const map = L.map(container.current, { center: { lat: 54, lng: -2.5 }, zoom: 5 });
+    // The venue's card is in the top left, so the zoom buttons go on the right
+    const map = L.map(container.current, { center: { lat: 54, lng: -2.5 }, zoom: 5, zoomControl: false });
+    L.control.zoom({ position: "topright" }).addTo(map);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
