@@ -291,7 +291,6 @@ export const Bookings = () => {
             <TableCell colSpan={5} sx={{py: 0}}>
               <Collapse in={open} timeout="auto" unmountOnExit>
                 <Box sx={{py: 2}}>
-                  {training.address && <Box sx={{mb: 1}}>{training.address}</Box>}
                   <VenueMap
                     name={training.where}
                     address={training.address}
