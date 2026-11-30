@@ -151,6 +151,28 @@ defmodule OasWeb.Schema.PublicNextTrainingTest do
     assert public["inserted_at"] == nil
   end
 
+  test "skips today's events once their start time has passed", ctx do
+    today = Oas.Trainings.TrainingWhereTime.local_today()
+    _started = ctx.training.(%{when: today, start_time: ~T[00:00:00]})
+    upcoming = ctx.training.(%{when: Date.add(today, 2), start_time: ~T[19:00:00]})
+
+    assert run()["public_next_training"]["id"] == upcoming.id
+
+    # An event today with no start time stays all day
+    untimed = ctx.training.(%{when: today})
+    assert run()["public_next_training"]["id"] == untimed.id
+  end
+
+  test "an event has started once its local start time has passed" do
+    alias Oas.Trainings.TrainingWhereTime
+    # British Summer Time: 19:00 in London is 18:00 UTC
+    training = %Oas.Trainings.Training{when: ~D[2026-07-01]}
+
+    refute TrainingWhereTime.started?(training, ~T[19:00:00], ~U[2026-07-01 17:59:00Z])
+    assert TrainingWhereTime.started?(training, ~T[19:00:00], ~U[2026-07-01 18:01:00Z])
+    refute TrainingWhereTime.started?(training, nil, ~U[2026-07-02 18:01:00Z])
+  end
+
   test "does not depend on booking being turned on", ctx do
     {:ok, _} = Oas.TestConfig.update_config(%{enable_booking: false}, [:enable_booking])
     training = ctx.training.(%{})

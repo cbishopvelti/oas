@@ -75,6 +75,10 @@ defmodule OasWeb.Schema.SchemaUser do
           true ->
             next = public_trainings()
             |> Enum.map(fn {training, count} -> {training, count, public_start_time(training)} end)
+            # Today's events drop out once their start time has passed
+            |> Enum.reject(fn {training, _count, start_time} ->
+              Oas.Trainings.TrainingWhereTime.started?(training, start_time)
+            end)
             |> Enum.min_by(fn {training, _count, start_time} ->
               # Events with no start time sort as the first of their day
               {Date.to_erl(training.when), Time.to_erl(start_time || ~T[00:00:00]), training.id}
