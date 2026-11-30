@@ -4,6 +4,7 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckIcon from '@mui/icons-material/Check';
 import QrCode2Icon from '@mui/icons-material/QrCode2';
 import CloseIcon from '@mui/icons-material/Close';
+import ShareIcon from '@mui/icons-material/Share';
 import QRCode from 'react-qr-code';
 import FullscreenIcon from '@mui/icons-material/Fullscreen';
 import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
@@ -75,6 +76,41 @@ export const CopyAddress = ({ address }) => {
 
 // The link that opens a map query in Google Maps
 export const mapUrl = (query) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+
+// A button that shares the venue's Google Maps link through the device's share
+// sheet. Browsers without one (most desktop ones) get the link copied instead.
+export const ShareMap = ({ name, address, query }) => {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) {
+      return;
+    }
+    const timeout = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timeout);
+  }, [copied]);
+
+  const canShare = typeof navigator.share === "function";
+  const url = mapUrl(query);
+
+  const onClick = async () => {
+    if (canShare) {
+      // Rejects when the visitor closes the share sheet, which is fine
+      navigator.share({ title: name, text: address ? `${name}, ${address}` : name, url }).catch(() => {});
+      return;
+    }
+    try {
+      await copyText(url);
+      setCopied(true);
+    } catch (error) {
+      console.error("Could not copy the map link", error);
+    }
+  }
+
+  const label = copied ? "Map link copied" : (canShare ? "Share" : "Copy map link");
+  return <IconButton size="small" title={label} aria-label={label} onClick={onClick}>
+    {copied ? <CheckIcon fontSize="small" color="success" /> : <ShareIcon fontSize="small" />}
+  </IconButton>
+}
 
 // A button that shows a QR code of the venue's Google Maps link, to open it on a phone
 export const MapQrCode = ({ name, query }) => {
