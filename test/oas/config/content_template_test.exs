@@ -58,6 +58,43 @@ defmodule Oas.Config.ContentTemplateTest do
              "<b>Acro &lt;Soc&gt;</b> {{ nope }} {{ }}"
   end
 
+  describe "regular_days" do
+    defp venue_time(venue, attrs) do
+      struct!(Oas.Trainings.TrainingWhereTime, Map.merge(%{training_where_id: venue.id, start_time: ~T[19:00:00]}, attrs))
+      |> Oas.Repo.insert!()
+    end
+
+    defp venue(name) do
+      %Oas.Trainings.TrainingWhere{name: name, credit_amount: Decimal.new("1")} |> Oas.Repo.insert!()
+    end
+
+    test "lists the recurring days of every venue once, Monday first" do
+      hall = venue("Hall")
+      gym = venue("Gym")
+      venue_time(hall, %{day_of_week: 7, recurring: true})
+      venue_time(hall, %{day_of_week: 2, recurring: true})
+      venue_time(gym, %{day_of_week: 4, recurring: true})
+      venue_time(gym, %{day_of_week: 2, recurring: true})
+      # Not recurring, and a time for any day
+      venue_time(hall, %{day_of_week: 5, recurring: false})
+      venue_time(gym, %{day_of_week: nil, recurring: false})
+
+      assert ContentTemplate.render("our {{ regular_days }} sessions", @today) ==
+               "our Tuesday, Thursday &amp; Sunday sessions"
+    end
+
+    test "two days, one day and none" do
+      hall = venue("Hall")
+      assert ContentTemplate.render("[{{ regular_days }}]", @today) == "[]"
+
+      venue_time(hall, %{day_of_week: 3, recurring: true})
+      assert ContentTemplate.render("{{ regular_days }}", @today) == "Wednesday"
+
+      venue_time(hall, %{day_of_week: 1, recurring: true})
+      assert ContentTemplate.render("{{ regular_days }}", @today) == "Monday &amp; Wednesday"
+    end
+  end
+
   test "nil content stays nil" do
     assert ContentTemplate.render(nil, @today) == nil
   end

@@ -9,12 +9,16 @@ defmodule Oas.Config.ContentTemplate do
   Values are HTML escaped. A name that isn't in `variables/0` is left as
   typed, so a typo is visible on the page.
 
+  `regular_days` lists the days of the week that any venue has a recurring
+  time on.
+
   The membership placeholders describe the membership period that contains
   today, or the next one to start if there is none, or failing that the one
   that ended most recently. They are blank when there are no membership
   periods at all.
   """
 
+  @day_names ~w(Monday Tuesday Wednesday Thursday Friday Saturday Sunday)
   @placeholder ~r/\{\{\s*([a-z_]+)\s*\}\}/
 
   @doc """
@@ -40,6 +44,11 @@ defmodule Oas.Config.ContentTemplate do
         name: "credit_expiry_days",
         description: "Days until bought credits expire",
         value: to_text(config && config.token_expiry_days)
+      },
+      %{
+        name: "regular_days",
+        description: "Days of the week with a recurring event",
+        value: regular_days()
       },
       %{
         name: "membership_name",
@@ -115,6 +124,28 @@ defmodule Oas.Config.ContentTemplate do
         limit: 1
       )
       |> Oas.Repo.one()
+  end
+
+  # The days venues have a recurring time on, Monday first:
+  # "Tuesday, Thursday & Sunday"
+  defp regular_days() do
+    from(twt in Oas.Trainings.TrainingWhereTime,
+      where: twt.recurring == true and not is_nil(twt.day_of_week),
+      distinct: true,
+      select: twt.day_of_week,
+      order_by: [asc: twt.day_of_week]
+    )
+    |> Oas.Repo.all()
+    |> Enum.filter(&(&1 in 1..7))
+    |> Enum.map(&Enum.at(@day_names, &1 - 1))
+    |> join_list()
+  end
+
+  defp join_list([]), do: ""
+  defp join_list([one]), do: one
+  defp join_list(items) do
+    {last, rest} = List.pop_at(items, -1)
+    Enum.join(rest, ", ") <> " & " <> last
   end
 
   defp to_text(nil), do: ""
