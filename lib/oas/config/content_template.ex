@@ -10,8 +10,9 @@ defmodule Oas.Config.ContentTemplate do
   typed, so a typo is visible on the page.
 
   The membership placeholders describe the membership period that contains
-  today, or the next one to start if there is none. They are blank when
-  neither exists.
+  today, or the next one to start if there is none, or failing that the one
+  that ended most recently. They are blank when there are no membership
+  periods at all.
   """
 
   @placeholder ~r/\{\{\s*([a-z_]+)\s*\}\}/
@@ -96,10 +97,21 @@ defmodule Oas.Config.ContentTemplate do
       )
       |> Oas.Repo.one()
 
-    current ||
+    upcoming =
+      current ||
+        from(mp in Oas.Members.MembershipPeriod,
+          where: mp.from > ^today,
+          order_by: [asc: mp.from, asc: mp.id],
+          limit: 1
+        )
+        |> Oas.Repo.one()
+
+    # Nothing running or coming up: the one that ended last, so the page
+    # isn't left with gaps until the next period is added.
+    upcoming ||
       from(mp in Oas.Members.MembershipPeriod,
-        where: mp.from > ^today,
-        order_by: [asc: mp.from, asc: mp.id],
+        where: mp.to < ^today,
+        order_by: [desc: mp.to, desc: mp.id],
         limit: 1
       )
       |> Oas.Repo.one()

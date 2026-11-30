@@ -41,6 +41,14 @@ defmodule Oas.Config.ContentTemplateTest do
              "12.50 until the 23rd of April"
   end
 
+  test "uses the membership period that ended last when none is running or coming up" do
+    period(%{name: "Older", from: ~D[2024-11-01], to: ~D[2025-10-31], value: Decimal.new("10")})
+    period(%{name: "Last season", from: ~D[2025-11-01], to: ~D[2026-10-31], value: Decimal.new("12")})
+
+    assert ContentTemplate.render("{{ membership_fee }} until the {{ membership_end }} {{ membership_end_year }}", @today) ==
+             "12 until the 31st of October 2026"
+  end
+
   test "membership placeholders are blank without a membership period" do
     assert ContentTemplate.render("[{{ membership_fee }}{{ membership_end }}]", @today) == "[]"
   end
