@@ -141,9 +141,27 @@ const PlaceCard = ({ name, address, query }) => {
 const GOOGLE_CARD_HEIGHT = 160;
 const MAP_HEIGHT = 350;
 
+const MAP_ZOOM = 16;
+
+// The embedded Google map for a query. Cutting Google's card off the top
+// leaves the middle of Google's map above the middle of ours, so when the pin
+// has coordinates the map is centred that far north of it, which puts the pin
+// back in the middle.
+const googleEmbedUrl = (query, position) => {
+  let url = `https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=${MAP_ZOOM}&output=embed`;
+  if (position) {
+    const degreesPerPixel = 360 / (256 * 2 ** MAP_ZOOM) * Math.cos(position.lat * Math.PI / 180);
+    const centre = position.lat + GOOGLE_CARD_HEIGHT / 2 * degreesPerPixel;
+    url += `&ll=${centre.toFixed(6)},${position.lng}`;
+  }
+  return url;
+}
+
 // A venue on Google Maps
 export const VenueMap = ({ name, address, latitude, longitude }) => {
   const query = mapQuery({ address, latitude, longitude });
+  const hasPin = latitude !== null && latitude !== undefined &&
+    longitude !== null && longitude !== undefined;
   const frame = useRef(null);
   const [fullscreen, setFullscreen] = useState(false);
 
@@ -179,7 +197,7 @@ export const VenueMap = ({ name, address, latitude, longitude }) => {
     }}>
       <iframe
         title={`Map of ${name}`}
-        src={`https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=16&output=embed`}
+        src={googleEmbedUrl(query, hasPin ? { lat: latitude, lng: longitude } : null)}
         style={{
           border: 0, display: "block", position: "absolute", left: 0,
           top: -GOOGLE_CARD_HEIGHT, width: "100%", height: `calc(100% + ${GOOGLE_CARD_HEIGHT}px)`
