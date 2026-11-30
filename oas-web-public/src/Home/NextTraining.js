@@ -75,7 +75,13 @@ export const NextTraining = ({ training, enableBooking, user, userLoading, refet
       <Box sx={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.08em", color: "text.secondary" }}>Next event</Box>
       {/* The venue name, linked to Google Maps, with the copy, QR code and
           share buttons, as on My Bookings */}
-      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", mt: 0.5, flexWrap: "wrap" }}>
+      <Stack direction="row" spacing={0.5} sx={{
+        alignItems: "center", mt: 0.5, flexWrap: "wrap",
+        // The icons are drawn on a 24px grid. At the small 20px size, in
+        // mid grey, their fine lines fall between pixels and look blurred.
+        "& .MuiSvgIcon-root": { fontSize: 24 },
+        "& .MuiIconButton-root": { color: "text.primary" }
+      }}>
         <Box component="h2" sx={{ m: 0, mr: 0.5, fontSize: "1.5rem" }}>
           {hasMap ? <Link
             href={mapUrl(query)}
