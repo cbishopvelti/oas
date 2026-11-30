@@ -55,7 +55,7 @@ const Where = ({ training, open, onToggle, indent }) => {
 
   if (!query) {
     // Keeps the names lined up when other rows have a chevron
-    return indent ? <Box sx={{ pl: "34px" }}>{training.where}</Box> : training.where;
+    return indent ? <Box sx={{ pl: "38px" }}>{training.where}</Box> : training.where;
   }
   return <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
     <IconButton
@@ -63,8 +63,9 @@ const Where = ({ training, open, onToggle, indent }) => {
       title={open ? "Hide map" : "Show map"}
       aria-label={open ? "Hide map" : "Show map"}
       aria-expanded={open}
+      sx={{ color: "text.primary" }}
       onClick={onToggle}>
-      {open ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
+      {open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
     </IconButton>
     <Link
       href={mapUrl(query)}
