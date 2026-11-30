@@ -2,7 +2,7 @@ import { Box, Button, FormHelperText } from '@mui/material';
 import { useState } from 'react';
 import { useMutation, gql } from '@apollo/client';
 import moment from 'moment';
-import { VenueMap } from '../Bookings/VenueMap';
+import { VenueMap, mapQuery } from '../Bookings/VenueMap';
 import { canUndo } from '../Bookings/Bookings';
 import { UndoButton } from '../Bookings/UndoButton';
 
@@ -56,15 +56,18 @@ export const NextTraining = ({ training, enableBooking, user, userLoading, refet
     ? credits(Number(training.price))
     : null;
 
+  // A venue with neither an address nor a pin has no map
+  const hasMap = !!mapQuery(training);
+
   return <Box
     component="aside"
     data-testid="next-training"
     sx={{
       borderRadius: 1, overflow: "hidden",
       backgroundColor: "#f1ecfb", boxSizing: "border-box",
-      // As tall as the screen, less the page's padding, so the map runs to
-      // the bottom of it
-      display: "flex", flexDirection: "column", height: "calc(100vh - 32px)"
+      // With a map: as tall as the screen, less the page's padding, so the
+      // map runs to the bottom of it. Without: only as tall as its contents.
+      display: "flex", flexDirection: "column", height: hasMap ? "calc(100vh - 32px)" : "auto"
     }}>
     <Box sx={{ p: 2 }}>
       <Box sx={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.08em", color: "text.secondary" }}>Next training</Box>
@@ -99,13 +102,13 @@ export const NextTraining = ({ training, enableBooking, user, userLoading, refet
       </Box>
       {errors.length > 0 && <FormHelperText error={true} sx={{ textAlign: "right" }}>{errors.join(" ")}</FormHelperText>}
     </Box>
-    <Box sx={{ flex: "1 1 auto", minHeight: 250 }}>
+    {hasMap && <Box sx={{ flex: "1 1 auto", minHeight: 250 }}>
       <VenueMap
         name={training.where}
         address={training.address}
         latitude={training.latitude}
         longitude={training.longitude}
         height="100%" />
-    </Box>
+    </Box>}
   </Box>
 }
