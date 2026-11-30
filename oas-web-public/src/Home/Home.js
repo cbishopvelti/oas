@@ -102,7 +102,7 @@ export const Home = () => {
     <div onClick={onContentClick} dangerouslySetInnerHTML={{ __html: get(data, "public_config_config.content", "")}}>
     </div>
 
-    {get(data, "public_config_config.credits") && <p>We run a credit system, Credits are non refundable and expire after {get(data, 'public_config_tokens.token_expiry_days', 'loading')} days, but they can be transferred to other members.</p>}
+    {get(data, "public_config_config.credits") && <p>Credits are non refundable and expire after {get(data, 'public_config_tokens.token_expiry_days', 'loading')} days, but they can be transferred to other members.</p>}
 
     {!get(data, "public_config_config.credits") && <p>We run a token system. Participating in indoor jams and trainings cost 1 token per session. {get(data, 'public_config_tokens.tokens', []).map(({ value, quantity }, index) => {
       let start = '';
