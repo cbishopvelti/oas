@@ -301,6 +301,22 @@ const CopyAddress = ({ address }) => {
 // edge and ours shows in its place. The bottom edge, with Google's logo and
 // terms, stays where it is.
 const GOOGLE_CARD_HEIGHT = 160;
+const MAP_ZOOM = 16;
+
+// The embedded Google map for a query. Cutting Google's card off the top
+// leaves the middle of Google's map above the middle of ours, so when the pin
+// has coordinates the map is centred that far north of it, which puts the pin
+// back in the middle.
+const googleEmbedUrl = (query, position) => {
+  let url = `https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=${MAP_ZOOM}&output=embed`;
+  if (position) {
+    const degreesPerPixel = 360 / (256 * 2 ** MAP_ZOOM) * Math.cos(position.lat * Math.PI / 180);
+    const centre = position.lat + GOOGLE_CARD_HEIGHT / 2 * degreesPerPixel;
+    url += `&ll=${centre.toFixed(6)},${position.lng}`;
+  }
+  return url;
+}
+
 const NARROW_MAP = "@container (max-width: 700px)";
 
 // The venue's name and address, with a copy button, in the top left of the
@@ -377,6 +393,8 @@ const rememberedTab = () => {
 // OpenStreetMap one (the Google map can't report where it was moved to), so editing opens that tab.
 export const VenueMap = ({ name, address, latitude, longitude, editing, onMove }) => {
   const query = useDebounced(mapQuery({ address, latitude, longitude }), 700);
+  // The pin the Google map is showing, when it is placed by coordinates
+  const position = query ? validPosition(...query.split(",")) : null;
   const frame = useRef(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [chosenTab, setChosenTab] = useState(rememberedTab);
@@ -442,7 +460,7 @@ export const VenueMap = ({ name, address, latitude, longitude, editing, onMove }
           <Box sx={{ position: "relative", flex: 1, minHeight: 0, overflow: "hidden" }}>
             <iframe
               title="Venue map"
-              src={`https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=16&output=embed`}
+              src={googleEmbedUrl(query, position)}
               style={{
                 border: 0, display: "block", position: "absolute", left: 0,
                 top: -GOOGLE_CARD_HEIGHT, width: "100%", height: `calc(100% + ${GOOGLE_CARD_HEIGHT}px)`
