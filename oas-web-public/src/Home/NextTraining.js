@@ -92,7 +92,7 @@ export const NextTraining = ({ training, enableBooking, user, userLoading, refet
         {hasMap && <ShareMap name={training.where} address={address} query={query} />}
       </Stack>
       <Box sx={{ mt: 1 }}>
-        {moment(training.when).format("dddd D MMMM")}
+        {moment(training.when).isSame(moment(), "day") ? "Today" : moment(training.when).format("dddd D MMMM")}
         {training.start_time && `, ${moment(training.start_time, "HH:mm:ss").format("HH:mm")}`}
       </Box>
       <Box sx={{ mt: 1, display: "flex", alignItems: "center", gap: 2 }}>
