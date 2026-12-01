@@ -151,6 +151,7 @@ defmodule OasWeb.Schema.SchemaTrainingWhere do
     end
     field :training_where_time, type: :training_where_time do
       arg :id, :integer
+      arg :name, :string
       arg :training_where_id, non_null(:integer)
       arg :day_of_week, :integer
       arg :start_time, non_null(:string)

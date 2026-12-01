@@ -14,6 +14,7 @@ defmodule OasWeb.Schema.SchemaUser do
 
   object :user_bookings do
     field :id, :integer
+    field :name, :string
     field :where, :string
     # The venue's optional location, so the page can link to a map
     field :address, :string
@@ -127,6 +128,7 @@ defmodule OasWeb.Schema.SchemaUser do
 
           %{
             id: Map.get(booking, :id),
+            name: Map.get(booking, :name),
             where: Map.get(booking, :training_where) |> Map.get(:name),
             address: booking.training_where.address,
             latitude: booking.training_where.latitude,
@@ -335,6 +337,7 @@ defmodule OasWeb.Schema.SchemaUser do
   defp public_booking({training, count}) do
     %{
       id: training.id,
+      name: training.name,
       where: training.training_where.name,
       address: training.training_where.address,
       latitude: training.training_where.latitude,
