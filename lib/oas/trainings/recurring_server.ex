@@ -23,6 +23,7 @@ defmodule Oas.Trainings.RecurringServer do
       false ->
         %Oas.Trainings.Training{}
         |> Ecto.Changeset.cast(%{
+          name: training_where_time.name,
           when: when1,
           notes: nil,
           commitment: false,
@@ -34,7 +35,7 @@ defmodule Oas.Trainings.RecurringServer do
           venue_billing_type: training_where.billing_type,
           venue_billing_config: training_where.billing_config
         }, [
-          :when, :notes, :commitment, :limit,
+          :name, :when, :notes, :commitment, :limit,
           :start_time, :end_time, :booking_offset,
           :venue_billing_type, :venue_billing_config
         ])

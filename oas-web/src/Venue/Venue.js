@@ -70,6 +70,7 @@ export const Venue = () => {
         longitude,
         training_where_time {
           id,
+          name,
           day_of_week,
           start_time,
           recurring
@@ -193,7 +194,7 @@ export const Venue = () => {
         <TextField
           required
           id="name"
-          label="Name"
+          label="Venue Name"
           value={get(formData, "name", '')}
           onChange={
             onChange({formData, setFormData, key: "name"})
@@ -265,6 +266,7 @@ export const Venue = () => {
           <TableHead>
             <TableRow>
               <TableCell>Id</TableCell>
+              <TableCell>Name</TableCell>
               <TableCell>Day of week</TableCell>
               <TableCell>Start time</TableCell>
               <TableCell>Recurring</TableCell>
@@ -275,6 +277,7 @@ export const Venue = () => {
             {get(data, 'training_where.training_where_time', []).map((training_where_time, i) => {
               return <TableRow key={i}>
                 <TableCell>{training_where_time.id}</TableCell>
+                <TableCell>{training_where_time.name}</TableCell>
                 <TableCell>{dayToString(training_where_time.day_of_week)}</TableCell>
                 <TableCell>{training_where_time.start_time}</TableCell>
                 <TableCell>{(training_where_time.recurring || false).toString()}</TableCell>

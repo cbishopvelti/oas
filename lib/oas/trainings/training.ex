@@ -4,6 +4,7 @@ defmodule Oas.Trainings.Training do
 
   schema "trainings" do
     belongs_to :training_where, Oas.Trainings.TrainingWhere, on_replace: :nilify
+    field :name, :string
     field :when, :date
     field :commitment, :boolean
     field :start_time, :time
@@ -26,6 +27,20 @@ defmodule Oas.Trainings.Training do
     belongs_to :pricing_instance, Oas.Pricing.PricingInstance
 
     timestamps()
+  end
+
+  def validate_name(changeset) do
+    changeset
+    |> update_change(:name, &trim_to_nil/1)
+    |> validate_length(:name, max: 255)
+  end
+
+  defp trim_to_nil(nil), do: nil
+  defp trim_to_nil(value) do
+    case String.trim(value) do
+      "" -> nil
+      trimmed -> trimmed
+    end
   end
 
   def validate_time(changeset) do
