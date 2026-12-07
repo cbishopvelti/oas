@@ -3,7 +3,7 @@ import { gql, useQuery, useMutation } from "@apollo/client";
 import { useNavigate, useParams, useOutletContext, Link } from "react-router-dom";
 import { Box, FormControl, TextField, Button, Switch, FormControlLabel,
   InputLabel, Select, MenuItem,
-  FormHelperText, InputAdornment, Tooltip
+  FormHelperText, InputAdornment
 } from "@mui/material";
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { get, has, isString, range} from 'lodash'
@@ -152,27 +152,23 @@ export const VenueTime = () => {
   console.log("007", formData)
   return <Box sx={{m: 2}}>
     <FormControl fullWidth sx={{mt: 2, mb: 2}}>
-      <Tooltip
-        arrow
-        placement="top-start"
-        title="Optional default name for events at this time (e.g. Jam). Copied to auto-created recurring events and prefilled on new trainings, where it can be overridden or cleared per event. Changing this does not update existing trainings. Shown as 'What' on My Bookings and 'Upcoming <name>' on the home page (falls back to 'Upcoming event' if blank).">
-        <TextField
-          id="name"
-          label="Name"
-          placeholder="e.g. Jam, Christmas party"
-          value={get(formData, "name", '') || ''}
-          onChange={onChange({formData, setFormData, key: "name"})}
-          InputProps={{
-            endAdornment: (
-              <InputAdornment position="end">
-                <InfoOutlinedIcon fontSize="small" color="action" />
-              </InputAdornment>
-            )
-          }}
-          error={has(errors, "name")}
-          helperText={get(errors, "name", []).join(" ")}
-        />
-      </Tooltip>
+      <TextField
+        id="name"
+        title="Optional default name for events at this time (e.g. Jam). Copied to auto-created recurring events and prefilled on new trainings, where it can be overridden or cleared per event. Changing this does not update existing trainings. Shown as 'What' on My Bookings and 'Upcoming <name>' on the home page (falls back to 'Upcoming event' if blank)."
+        label="Name"
+        placeholder="e.g. Jam, Christmas party"
+        value={get(formData, "name", '') || ''}
+        onChange={onChange({formData, setFormData, key: "name"})}
+        InputProps={{
+          endAdornment: (
+            <InputAdornment position="end">
+              <InfoOutlinedIcon fontSize="small" color="action" />
+            </InputAdornment>
+          )
+        }}
+        error={has(errors, "name")}
+        helperText={get(errors, "name", []).join(" ")}
+      />
     </FormControl>
     <FormControl fullWidth sx={{mt: 2, mb: 2}}>
       <InputLabel required id="day-of-week">Day of the week</InputLabel>
