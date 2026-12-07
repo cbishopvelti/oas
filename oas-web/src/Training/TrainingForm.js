@@ -4,7 +4,7 @@ import { useQuery, useMutation, gql } from "@apollo/client";
 import moment from "moment";
 import { get, omit, has, assign } from 'lodash';
 import { Box, Stack, Alert, FormControl,
-  TextField, Button, FormControlLabel, Switch, Tooltip, InputAdornment } from '@mui/material'
+  TextField, Button, FormControlLabel, Switch, InputAdornment } from '@mui/material'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { TrainingTags } from "./TrainingTags";
 import { TrainingWhere } from "./TrainingWhere";
@@ -243,30 +243,26 @@ export const TrainingForm = ({
           />
       </FormControl>
       <FormControl fullWidth sx={{mt: 2, mb: 2}}>
-        <Tooltip
-          arrow
-          placement="top-start"
-          title="Optional display name for this event (e.g. Jam, Christmas party). New trainings prefill from the matching venue time's name; editing or clearing it here overrides that default for this event only. Shown in the 'What' column on My Bookings (hidden if no upcoming events have a name) and as 'Upcoming <name>' on the home page (falls back to 'Upcoming event' if blank).">
-          <TextField
-            id="name"
-            label="Name"
-            placeholder="e.g. Jam, Christmas party"
-            value={get(formData, "name", '') || ''}
-            type="text"
-            onChange={
-              onChange({formData, setFormData, key: "name"})
-            }
-            InputProps={{
-              endAdornment: (
-                <InputAdornment position="end">
-                  <InfoOutlinedIcon fontSize="small" color="action" />
-                </InputAdornment>
-              )
-            }}
-            error={has(errors, "name")}
-            helperText={get(errors, "name", []).join(" ")}
-            />
-        </Tooltip>
+        <TextField
+          id="name"
+          title="Optional display name for this event (e.g. Jam, Christmas party). New trainings prefill from the matching venue time's name; editing or clearing it here overrides that default for this event only. Shown in the 'What' column on My Bookings (hidden if no upcoming events have a name) and as 'Upcoming <name>' on the home page (falls back to 'Upcoming event' if blank)."
+          label="Name"
+          placeholder="e.g. Jam, Christmas party"
+          value={get(formData, "name", '') || ''}
+          type="text"
+          onChange={
+            onChange({formData, setFormData, key: "name"})
+          }
+          InputProps={{
+            endAdornment: (
+              <InputAdornment position="end">
+                <InfoOutlinedIcon fontSize="small" color="action" />
+              </InputAdornment>
+            )
+          }}
+          error={has(errors, "name")}
+          helperText={get(errors, "name", []).join(" ")}
+          />
       </FormControl>
       {/* <FormControl fullWidth sx={{mt: 2, mb: 2}}>
         <TrainingTags
