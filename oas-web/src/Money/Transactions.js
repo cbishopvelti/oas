@@ -30,6 +30,8 @@ import moment from 'moment'
 import DeleteIcon from '@mui/icons-material/Delete';
 import { unparse } from 'papaparse';
 import DownloadIcon from '@mui/icons-material/Download';
+import SyncIcon from '@mui/icons-material/Sync';
+import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import { StyledTableRow } from '../utils/util'
 import { TransactionsRows } from './TransactionsRows';
 import { TransactionsTags } from './TransactionsTags';
@@ -49,6 +51,25 @@ const rerun_time = (transactionData) => {
   return `, Next import run: ${moment(get(transactionData, "gocardless_trans_status.next_run"), "HH:mm:ss.SSSSSS").format("HHmm")}`
 }
 
+// The status sits in the teal app bar, so the button is white with teal text
+// and error text is a light red that stays readable on teal.
+const errorColor = '#ffd2d2'
+const importButtonSx = {
+  backgroundColor: 'white',
+  color: '#1D7C81',
+  fontWeight: 600,
+  whiteSpace: 'nowrap',
+  '&:hover': { backgroundColor: '#e6f2f2' },
+  '&.Mui-disabled': { backgroundColor: 'rgba(255, 255, 255, 0.6)', color: 'rgba(29, 124, 129, 0.7)' }
+}
+
+const ImportStatusRow = ({ children, transactionData }) => {
+  return <Box sx={{ display: 'flex', alignItems: 'center', columnGap: 2, rowGap: 1, flexWrap: { xs: 'wrap', sm: 'nowrap' }, justifyContent: 'flex-end' }}>
+    <Box sx={{ minWidth: 0, flex: '1 1 auto', textAlign: 'right' }}>{children}</Box>
+    <GocardlessImportControls transactionData={transactionData} />
+  </Box>
+}
+
 const GocardlessImportControls = ({ transactionData }) => {
   const [error, setError] = useState(null)
   const onError = (e) => setError(e.message)
@@ -63,30 +84,37 @@ const GocardlessImportControls = ({ transactionData }) => {
   const stopped = get(transactionData, "gocardless_trans_status.stopped")
   const running = get(transactionData, "gocardless_trans_status.running")
 
-  return <>
+  return <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+    {error && <Box component="span" sx={{ color: errorColor }}>{error}</Box>}
     {stopped
-      ? <Button size="small" variant="outlined" disabled={restarting}
+      ? <Button size="small" variant="contained" disableElevation
+          sx={importButtonSx} startIcon={<RestartAltIcon />}
+          disabled={restarting}
           onClick={() => restart()}>Restart import</Button>
-      : <Button size="small" variant="outlined" disabled={starting || running}
-          onClick={() => runNow()}>Run import now</Button>}
-    {error && <span style={{ color: "red" }}>&nbsp;{error}</span>}
-  </>
+      : <Button size="small" variant="contained" disableElevation
+          sx={importButtonSx} startIcon={<SyncIcon />}
+          disabled={starting || running}
+          onClick={() => runNow()}>Import now</Button>}
+  </Box>
 }
 
 const GocardlessImportStopped = ({ transactionData }) => {
-  return <div style={{ color: "red" }}>
-    Gocardless import stopped
-    {get(transactionData, "gocardless_trans_status.stopped_reason") &&
-      <span>: {get(transactionData, "gocardless_trans_status.stopped_reason")}</span>}
-    &nbsp;<GocardlessImportControls transactionData={transactionData} />
-  </div>
+  return <ImportStatusRow transactionData={transactionData}>
+    <Box component="span" sx={{ color: errorColor }}>
+      Gocardless import stopped
+      {get(transactionData, "gocardless_trans_status.stopped_reason") &&
+        <span>: {get(transactionData, "gocardless_trans_status.stopped_reason")}</span>}
+    </Box>
+  </ImportStatusRow>
 }
 
 const GocardlessImportCountdownComponent = ({
   transactionData
 }) => {
   if (get(transactionData, "gocardless_trans_status.running")) {
-    return <div>Gocardless import running...</div>
+    return <ImportStatusRow transactionData={transactionData}>
+      Gocardless import running...
+    </ImportStatusRow>
   }
   if (!get(transactionData, "gocardless_trans_status.next_run")) {
     return <GocardlessImportStopped transactionData={transactionData} />
@@ -131,17 +159,16 @@ const GocardlessImportCountdownTimer = ({
     }
   }, []);
 
-  return <div>
+  return <ImportStatusRow transactionData={transactionData}>
     Next import: {countdown}
     {get(transactionData, "gocardless_trans_status.success_on") &&
       <span>,&nbsp;Successfully imported on: {get(transactionData, "gocardless_trans_status.success_on")}</span>}
     {get(transactionData, "gocardless_trans_status.failed_on") &&
-      <><span>,</span><span style={{ color: "red" }}>&nbsp;Failed import on: {get(transactionData, "gocardless_trans_status.failed_on")}
+      <><span>,</span><span style={{ color: errorColor }}>&nbsp;Failed import on: {get(transactionData, "gocardless_trans_status.failed_on")}
       {get(transactionData, "gocardless_trans_status.last_error") &&
         <>: {get(transactionData, "gocardless_trans_status.last_error")}</>}
     </span></>}
-    &nbsp;<GocardlessImportControls transactionData={transactionData} />
-  </div>
+  </ImportStatusRow>
 }
 export const GocardlessImportCountdown = (transactionData) => {
   return <GocardlessImportCountdownComponent transactionData={transactionData} />

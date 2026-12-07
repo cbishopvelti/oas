@@ -59,13 +59,13 @@ const DrawerBar = ({ title, components, setComponents }) => {
     setComponents([])
   }, [ matches ])
 
-  return <Box sx={{ minHeight: "48px", display: "flex", justifyContent: "space-between", width: "100%", mr: "16px"}}>
-    <Box sx={{pt: '15px'}}>
+  return <Box sx={{ minHeight: "48px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", columnGap: 3, rowGap: 1, py: 1, width: "100%", mr: "16px"}}>
+    <Box>
       {title}
     </Box>
 
     {components.map((component, i) => {
-      return <Box key={i} sx={{pt: '15px'}}>
+      return <Box key={i} sx={{ ml: "auto", flex: "1 1 auto", minWidth: 0 }}>
         {component}
       </Box>
     })}
