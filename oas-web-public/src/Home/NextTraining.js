@@ -72,7 +72,9 @@ export const NextTraining = ({ training, enableBooking, user, userLoading, refet
       display: "flex", flexDirection: "column", height: hasMap ? "calc(100vh - 32px)" : "auto"
     }}>
     <Box sx={{ p: 2 }}>
-      <Box sx={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.08em", color: "text.secondary" }}>Next event</Box>
+      <Box sx={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.08em", color: "text.secondary" }}>
+        {`Upcoming ${training.name || "event"}`}
+      </Box>
       {/* The venue name, linked to Google Maps, with the copy, QR code and
           share buttons, as on My Bookings */}
       <Stack direction="row" spacing={0.5} sx={{

@@ -23,6 +23,7 @@ export const Home = () => {
       }
       public_next_training {
         id,
+        name,
         where,
         address,
         latitude,

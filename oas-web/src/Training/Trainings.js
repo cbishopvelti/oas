@@ -32,6 +32,7 @@ export const Trainings = () => {
     query ($to: String!, $from: String!, $training_tag_ids: [Int]!, $training_where: [TrainingWhereArg]) {
       trainings(to: $to, from: $from, training_tag_ids: $training_tag_ids, training_where: $training_where) {
         id,
+        name,
         training_where {
           id,
           name
@@ -81,6 +82,7 @@ export const Trainings = () => {
       <TableHead>
         <TableRow>
           <TableCell>Id</TableCell>
+          <TableCell>Name</TableCell>
           <TableCell>When</TableCell>
           <TableCell>Where</TableCell>
           <TableCell>Attendance</TableCell>
@@ -92,6 +94,7 @@ export const Trainings = () => {
           (trainings || []).map((training) => (
             <TableRow key={training.id}>
               <TableCell>{training.id}</TableCell>
+              <TableCell>{training.name}</TableCell>
               <TableCell>{training.when}</TableCell>
               <TableCell>{training.training_where.name}</TableCell>
               <TableCell>{training.attendance}</TableCell>

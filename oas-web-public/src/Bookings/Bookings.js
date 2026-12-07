@@ -97,6 +97,7 @@ export const Bookings = () => {
     query {
       public_bookings {
         id,
+        name,
         where,
         address,
         latitude,
@@ -116,6 +117,7 @@ export const Bookings = () => {
     query {
       user_bookings {
         id,
+        name,
         where,
         address,
         latitude,
@@ -190,13 +192,18 @@ export const Bookings = () => {
 
 
 
+  const bookings = get(data, "user_bookings", []) || [];
+  const showWhat = bookings.some((training) => Boolean(training.name && training.name.trim()));
+  const colWidth = showWhat ? `${100 / 6}%` : "20%";
+
   return <Box className="" sx={{}}>
     <h2>My Bookings</h2>
     <CreditWarning watch={ get(data, "user_bookings") } />
-    {(!has(data, "user_bookings.length") || get(data, "user_bookings", []).length == 0) && <p>No upcoming events</p>}
-    {(has(data, "user_bookings.length") && get(data, "user_bookings", []).length != 0) && <TableContainer><Table>
+    {(!has(data, "user_bookings.length") || bookings.length == 0) && <p>No upcoming events</p>}
+    {(has(data, "user_bookings.length") && bookings.length != 0) && <TableContainer><Table>
       <TableHead>
         <TableRow>
+          {showWhat && <TableCell>What</TableCell>}
           <TableCell>Where</TableCell>
           <TableCell>When</TableCell>
           <TableCell>Start time</TableCell>
@@ -205,22 +212,23 @@ export const Bookings = () => {
         </TableRow>
       </TableHead>
       <TableBody>
-        {get(data, "user_bookings", []).map((training, i) => {
+        {bookings.map((training, i) => {
           const query = mapQuery(training);
           const open = !!query && !!mapOpen[training.id];
           return <Fragment key={training.id}>
           <TableRow sx={{tableLayout: "fixed", width: "100%", ...(query ? {"& > td": {borderBottom: "unset"}} : {})}}>
-            <TableCell sx={{width: "20%"}}>
+            {showWhat && <TableCell sx={{width: colWidth}}>{training.name || ""}</TableCell>}
+            <TableCell sx={{width: colWidth}}>
               <Where
                 training={training}
                 open={open}
-                indent={get(data, "user_bookings", []).some((training) => mapQuery(training))}
+                indent={bookings.some((training) => mapQuery(training))}
                 onToggle={() => setMapOpen((mapOpen) => ({...mapOpen, [training.id]: !mapOpen[training.id]}))} />
             </TableCell>
-            <TableCell sx={{width: "20%"}}>{training.when}</TableCell>
-            <TableCell sx={{ width: "20%" }}>{training.start_time && moment(training.start_time, "HH:mm:ss").format("HH:mm")}</TableCell>
-            <TableCell sx={{width: "20%"}}>{training.price}</TableCell>
-            <TableCell sx={{width: "20%"}}>
+            <TableCell sx={{width: colWidth}}>{training.when}</TableCell>
+            <TableCell sx={{ width: colWidth }}>{training.start_time && moment(training.start_time, "HH:mm:ss").format("HH:mm")}</TableCell>
+            <TableCell sx={{width: colWidth}}>{training.price}</TableCell>
+            <TableCell sx={{width: colWidth}}>
               {loggedOut && !training.full && <Button href={loginUrl} color="success" sx={{width: "100%"}}>Login / Register</Button>}
               {loggedOut && training.full && <Button disabled={true} sx={{width: "100%"}}>Full</Button>}
               {user && !training.attendance_id && !training.full && <Button onClick={onAttend(training.id)} color="success" sx={{width: "100%"}}>Attend</Button>}
@@ -242,7 +250,7 @@ export const Bookings = () => {
             </TableCell>
           </TableRow>
           {query && <TableRow>
-            <TableCell colSpan={5} sx={{py: 0}}>
+            <TableCell colSpan={showWhat ? 6 : 5} sx={{py: 0}}>
               <Collapse in={open} timeout="auto" unmountOnExit>
                 <Box sx={{py: 2}}>
                   <VenueMap

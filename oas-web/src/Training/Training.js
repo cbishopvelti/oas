@@ -39,6 +39,7 @@ export const Training = () => {
     query($id: Int!) {
       training(id: $id) {
         id,
+        name,
         when,
         notes,
         commitment,
@@ -77,9 +78,12 @@ export const Training = () => {
     if (!id) {
       setTitle("New Training");
     } else {
-      setTitle(`Editing Training: ${get(data, 'training.training_where.name', id)} on ${get(data, 'training.when', '')}: ${attendance || parent_attendance}, ${totalCredits} credits`)
+      const trainingName = get(data, 'training.name');
+      const whereName = get(data, 'training.training_where.name', id);
+      const label = trainingName ? `${trainingName} (${whereName})` : whereName;
+      setTitle(`Editing Training: ${label} on ${get(data, 'training.when', '')}: ${attendance || parent_attendance}, ${totalCredits} credits`)
     }
-  }, [get(data, 'training.training_where.name'), attendance, parent_attendance, totalCredits])
+  }, [get(data, 'training.name'), get(data, 'training.training_where.name'), attendance, parent_attendance, totalCredits])
 
   const [{value}, setValue] = useState({value: (!id ? '1' : '2')}, {id: `trainings-tabs-${id}`});
 

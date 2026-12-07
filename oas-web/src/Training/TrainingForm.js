@@ -4,7 +4,8 @@ import { useQuery, useMutation, gql } from "@apollo/client";
 import moment from "moment";
 import { get, omit, has, assign } from 'lodash';
 import { Box, Stack, Alert, FormControl,
-  TextField, Button, FormControlLabel, Switch } from '@mui/material'
+  TextField, Button, FormControlLabel, Switch, Tooltip, InputAdornment } from '@mui/material'
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { TrainingTags } from "./TrainingTags";
 import { TrainingWhere } from "./TrainingWhere";
 import {useNavigate} from 'react-router-dom'
@@ -42,6 +43,7 @@ export const TrainingForm = ({
   const {data: trainingWhereTime} = useQuery(gql`
     query($training_where_id: Int!, $when: String!) {
       training_where_time_by_date(when: $when, training_where_id: $training_where_id){
+        name,
         start_time,
         booking_offset,
         end_time,
@@ -62,6 +64,7 @@ export const TrainingForm = ({
   useEffect(() => {
     setFormData((fd) => ({
       ...fd,
+      ...(id ? {} : { name: trainingWhereTime?.training_where_time_by_date?.name || null }),
       limit: data?.training?.limit ||
         trainingWhereTime?.training_where_time_by_date?.limit ||
         trainingWhere?.training_where?.limit ||
@@ -109,7 +112,7 @@ export const TrainingForm = ({
     })
   }
   const [ insertMutation, {error: error1} ] = useMutation(gql`
-    mutation ($when: String!, $training_tags: [TrainingTagArg]!, $training_where: TrainingWhereArg!,
+    mutation ($name: String, $when: String!, $training_tags: [TrainingTagArg]!, $training_where: TrainingWhereArg!,
       $notes: String, $commitment: Boolean, $start_time: String,
       $booking_offset: String, $end_time: String, $venue_billing_type: BillingType,
       $venue_billing_config: Json,
@@ -120,6 +123,7 @@ export const TrainingForm = ({
       $is_active: Boolean
     ) {
       insert_training (
+        name: $name,
         when: $when,
         training_tags: $training_tags,
         training_where: $training_where,
@@ -141,7 +145,7 @@ export const TrainingForm = ({
     }
   `);
   const [updateMutation, {error: error2}] = useMutation(gql`
-    mutation ($id: Int!, $when: String!, $training_tags: [TrainingTagArg]!,
+    mutation ($id: Int!, $name: String, $when: String!, $training_tags: [TrainingTagArg]!,
       $training_where: TrainingWhereArg!, $notes: String, $commitment: Boolean,
       $start_time: String, $booking_offset: String, $end_time: String,
       $venue_billing_type: BillingType, $venue_billing_config: Json,
@@ -152,6 +156,7 @@ export const TrainingForm = ({
       $is_active: Boolean
     ){
       update_training (
+        name: $name,
         when: $when,
         id: $id,
         training_tags: $training_tags,
@@ -180,6 +185,7 @@ export const TrainingForm = ({
         const { data } = await insertMutation({
           variables: {
             ...omit(formData, ["training_tags.__typename", "training_where.__typename", "training_where.billing_type"]),
+            name: formData.name || null,
             notes: formData.notes || "",
             limit: formData.limit ? parseInt(formData.limit) : null,
             ...(has(formData, "venue_billing_config") ? {
@@ -197,6 +203,7 @@ export const TrainingForm = ({
         const { data } = await updateMutation({
           variables: {
             ...omit(formData, ["training_tags.__typename", "training_where.__typename", "training_where.billing_type"]),
+            name: formData.name || null,
             notes: formData.notes || "",
             limit: formData.limit ? parseInt(formData.limit) : null,
             ...(has(formData, "venue_billing_config") ? {
@@ -234,6 +241,32 @@ export const TrainingForm = ({
           setFormData={setFormData}
           errors={errors}
           />
+      </FormControl>
+      <FormControl fullWidth sx={{mt: 2, mb: 2}}>
+        <Tooltip
+          arrow
+          placement="top-start"
+          title="Optional display name for this event (e.g. Jam, Christmas party). New trainings prefill from the matching venue time's name; editing or clearing it here overrides that default for this event only. Shown in the 'What' column on My Bookings (hidden if no upcoming events have a name) and as 'Upcoming <name>' on the home page (falls back to 'Upcoming event' if blank).">
+          <TextField
+            id="name"
+            label="Name"
+            placeholder="e.g. Jam, Christmas party"
+            value={get(formData, "name", '') || ''}
+            type="text"
+            onChange={
+              onChange({formData, setFormData, key: "name"})
+            }
+            InputProps={{
+              endAdornment: (
+                <InputAdornment position="end">
+                  <InfoOutlinedIcon fontSize="small" color="action" />
+                </InputAdornment>
+              )
+            }}
+            error={has(errors, "name")}
+            helperText={get(errors, "name", []).join(" ")}
+            />
+        </Tooltip>
       </FormControl>
       {/* <FormControl fullWidth sx={{mt: 2, mb: 2}}>
         <TrainingTags

@@ -77,7 +77,7 @@ export const Venues = () => {
       <TableHead>
         <TableRow>
           <TableCell>Id</TableCell>
-          <TableCell>Name</TableCell>
+          <TableCell>Venue Name</TableCell>
           <TableCell>Amount</TableCell>
           <TableCell>Actions</TableCell>
         </TableRow>

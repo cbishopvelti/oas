@@ -3,8 +3,9 @@ import { gql, useQuery, useMutation } from "@apollo/client";
 import { useNavigate, useParams, useOutletContext, Link } from "react-router-dom";
 import { Box, FormControl, TextField, Button, Switch, FormControlLabel,
   InputLabel, Select, MenuItem,
-  FormHelperText, InputAdornment
+  FormHelperText, InputAdornment, Tooltip
 } from "@mui/material";
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { get, has, isString, range} from 'lodash'
 import { TimeField } from '@mui/x-date-pickers/TimeField';
 import DurationPicker from "./Duration";
@@ -76,6 +77,7 @@ export const VenueTime = () => {
   const { data, refetch } = useQuery(gql`
     query($id: Int!) {
       training_where_time(id: $id) {
+        name,
         day_of_week
         start_time,
         booking_offset,
@@ -97,13 +99,14 @@ export const VenueTime = () => {
   }, [data])
 
   const [mutation, {error}] = useMutation(gql`
-    mutation($id: Int, $day_of_week: Int, $training_where_id: Int!,
+    mutation($id: Int, $name: String, $day_of_week: Int, $training_where_id: Int!,
       $start_time: String!, $booking_offset: String,
       $end_time: String, $recurring: Boolean, $credit_amount: String,
       $limit: Int
     ) {
       training_where_time(
         id: $id,
+        name: $name,
         training_where_id: $training_where_id,
         day_of_week: $day_of_week,
         start_time: $start_time,
@@ -124,6 +127,7 @@ export const VenueTime = () => {
       const { data } = await mutation({
         variables: {
           ...((id) ? { id: parseInt(id) } : {}),
+          name: formData?.name || null,
           training_where_id: parseInt(training_where_id),
           day_of_week: parseInt(formData.day_of_week),
           start_time: formData.start_time,
@@ -147,6 +151,29 @@ export const VenueTime = () => {
 
   console.log("007", formData)
   return <Box sx={{m: 2}}>
+    <FormControl fullWidth sx={{mt: 2, mb: 2}}>
+      <Tooltip
+        arrow
+        placement="top-start"
+        title="Optional default name for events at this time (e.g. Jam). Copied to auto-created recurring events and prefilled on new trainings, where it can be overridden or cleared per event. Changing this does not update existing trainings. Shown as 'What' on My Bookings and 'Upcoming <name>' on the home page (falls back to 'Upcoming event' if blank).">
+        <TextField
+          id="name"
+          label="Name"
+          placeholder="e.g. Jam, Christmas party"
+          value={get(formData, "name", '') || ''}
+          onChange={onChange({formData, setFormData, key: "name"})}
+          InputProps={{
+            endAdornment: (
+              <InputAdornment position="end">
+                <InfoOutlinedIcon fontSize="small" color="action" />
+              </InputAdornment>
+            )
+          }}
+          error={has(errors, "name")}
+          helperText={get(errors, "name", []).join(" ")}
+        />
+      </Tooltip>
+    </FormControl>
     <FormControl fullWidth sx={{mt: 2, mb: 2}}>
       <InputLabel required id="day-of-week">Day of the week</InputLabel>
       <Select

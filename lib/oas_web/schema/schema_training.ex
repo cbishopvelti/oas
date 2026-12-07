@@ -4,6 +4,7 @@ defmodule OasWeb.Schema.SchemaTraining do
 
   object :training_where_time do
     field :id, :integer
+    field :name, :string
     field :day_of_week, :integer
     field :start_time, :string
     field :booking_offset, :string
@@ -56,6 +57,7 @@ defmodule OasWeb.Schema.SchemaTraining do
 
   object :training do
     field :id, :integer
+    field :name, :string
     field :training_where, :training_where
     field :when, :string
     field :attendance, :integer
@@ -163,6 +165,7 @@ defmodule OasWeb.Schema.SchemaTraining do
   object :training_mutations do
     @desc "Insert training"
     field :insert_training, type: :training do
+      arg :name, :string
       arg :training_where, non_null(:training_where_arg)
       arg :when, non_null(:string)
       arg :commitment, :boolean
@@ -203,7 +206,7 @@ defmodule OasWeb.Schema.SchemaTraining do
         args = %{args | when: when1 }
 
         %Oas.Trainings.Training{}
-          |> Ecto.Changeset.cast(args, [:when, :notes, :commitment,
+          |> Ecto.Changeset.cast(args, [:name, :when, :notes, :commitment,
             :start_time, :booking_offset, :end_time,
             :venue_billing_type, :venue_billing_config,
             :limit,
@@ -212,6 +215,7 @@ defmodule OasWeb.Schema.SchemaTraining do
             :credit_amount,
             :is_active
             ])
+          |> Oas.Trainings.Training.validate_name()
           |> Oas.Trainings.Training.validate_time()
           |> Oas.Trainings.Training.validate_billing()
           |> Ecto.Changeset.put_assoc(
@@ -225,6 +229,7 @@ defmodule OasWeb.Schema.SchemaTraining do
     @desc "update training"
     field :update_training, type: :training do
       arg :id, non_null(:integer)
+      arg :name, :string
       arg :when, non_null(:string)
       arg :notes, :string
       arg :commitment, :boolean
@@ -260,7 +265,7 @@ defmodule OasWeb.Schema.SchemaTraining do
         end
 
         toSave = training
-          |> Ecto.Changeset.cast(args, [:when, :notes, :commitment,
+          |> Ecto.Changeset.cast(args, [:name, :when, :notes, :commitment,
             :start_time, :booking_offset, :end_time,
             :venue_billing_type, :venue_billing_config,
             :limit,
@@ -269,6 +274,7 @@ defmodule OasWeb.Schema.SchemaTraining do
             :credit_amount,
             :is_active
           ], empty_values: [[], nil] ++ Ecto.Changeset.empty_values())
+          |> Oas.Trainings.Training.validate_name()
           |> Oas.Trainings.Training.validate_time()
           |> Oas.Trainings.Training.validate_billing()
           |> Ecto.Changeset.put_assoc(

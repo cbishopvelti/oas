@@ -5,6 +5,7 @@ defmodule Oas.Trainings.TrainingWhereTime do
 
   schema "training_where_time" do
     belongs_to :training_where, Oas.Trainings.TrainingWhere
+    field :name, :string
     field :day_of_week, :integer
     field :start_time, :time
     field :booking_offset, :string
@@ -34,12 +35,22 @@ defmodule Oas.Trainings.TrainingWhereTime do
     end
   end
 
+  defp trim_to_nil(nil), do: nil
+  defp trim_to_nil(value) do
+    case String.trim(value) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
   def changeset(changeset, params \\ %{}) do
     # params = %{params | booking_offset: Duration.from_iso8601!(params.booking_offset)}
     changeset
-    |> Ecto.Changeset.cast(params, [:day_of_week, :start_time, :booking_offset,
+    |> Ecto.Changeset.cast(params, [:name, :day_of_week, :start_time, :booking_offset,
       :end_time, :recurring, :training_where_id, :credit_amount, :limit
     ], empty_values: [[], nil] ++ Ecto.Changeset.empty_values())
+    |> update_change(:name, &trim_to_nil/1)
+    |> validate_length(:name, max: 255)
     |> validate_required([:start_time])
     |> validate_recurring()
     |> validate_booking_offset()
