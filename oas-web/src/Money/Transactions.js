@@ -90,7 +90,7 @@ const GocardlessImportControls = ({ transactionData }) => {
       ? <Button size="small" variant="contained" disableElevation
           sx={importButtonSx} startIcon={<RestartAltIcon />}
           disabled={restarting}
-          onClick={() => restart()}>Restart import</Button>
+          onClick={() => restart()}>Restart importer</Button>
       : <Button size="small" variant="contained" disableElevation
           sx={importButtonSx} startIcon={<SyncIcon />}
           disabled={starting || running}
