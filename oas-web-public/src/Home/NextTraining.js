@@ -5,6 +5,7 @@ import moment from 'moment';
 import { VenueMap, mapQuery, mapUrl, addressLine, CopyAddress, MapQrCode, ShareMap } from '../Bookings/VenueMap';
 import { canUndo } from '../Bookings/Bookings';
 import { UndoButton } from '../Bookings/UndoButton';
+import { timeRange } from '../Bookings/timeRange';
 
 // "5 Credits", "1 Credit", "4.50 Credits"
 const credits = (amount) => {
@@ -95,7 +96,7 @@ export const NextTraining = ({ training, enableBooking, user, userLoading, refet
       </Stack>
       <Box sx={{ mt: 1 }}>
         {moment(training.when).isSame(moment(), "day") ? "Today" : moment(training.when).format("dddd D MMMM")}
-        {training.start_time && `, ${moment(training.start_time, "HH:mm:ss").format("HH:mm")}`}
+        {timeRange(training) && `, ${timeRange(training)}`}
       </Box>
       <Box sx={{ mt: 1, display: "flex", alignItems: "center", gap: 2 }}>
         {price && <Box sx={{ fontSize: "1.25rem", fontWeight: "bold" }} data-testid="next-training-price">{price}</Box>}

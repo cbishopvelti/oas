@@ -11,6 +11,7 @@ import { has, get } from 'lodash';
 import moment from 'moment';
 import { useOutletContext, redirect, useNavigate } from 'react-router-dom';
 import { UndoButton } from './UndoButton';
+import { timeRange } from './timeRange';
 import { CreditWarning } from './CreditWarning';
 import { parseErrors } from '../Members/MembershipForm';
 import { VenueMap, CopyAddress, MapQrCode, ShareMap, mapQuery, mapUrl, addressLine } from './VenueMap';
@@ -104,6 +105,7 @@ export const Bookings = () => {
         longitude,
         when,
         start_time,
+        end_time,
         full,
         price
       }
@@ -124,6 +126,7 @@ export const Bookings = () => {
         longitude,
         when,
         start_time,
+        end_time,
         booking_cutoff,
         attendance_id,
         inserted_by_member_id,
@@ -206,7 +209,7 @@ export const Bookings = () => {
           {showWhat && <TableCell>What</TableCell>}
           <TableCell>Where</TableCell>
           <TableCell>When</TableCell>
-          <TableCell>Start time</TableCell>
+          <TableCell>Time</TableCell>
           <TableCell>Price</TableCell>
           <TableCell>Actions</TableCell>
         </TableRow>
@@ -226,7 +229,7 @@ export const Bookings = () => {
                 onToggle={() => setMapOpen((mapOpen) => ({...mapOpen, [training.id]: !mapOpen[training.id]}))} />
             </TableCell>
             <TableCell sx={{width: colWidth}}>{training.when}</TableCell>
-            <TableCell sx={{ width: colWidth }}>{training.start_time && moment(training.start_time, "HH:mm:ss").format("HH:mm")}</TableCell>
+            <TableCell sx={{ width: colWidth }}>{timeRange(training)}</TableCell>
             <TableCell sx={{width: colWidth}}>{training.price}</TableCell>
             <TableCell sx={{width: colWidth}}>
               {loggedOut && !training.full && <Button href={loginUrl} color="success" sx={{width: "100%"}}>Login / Register</Button>}

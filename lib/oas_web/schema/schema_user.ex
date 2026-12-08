@@ -22,6 +22,8 @@ defmodule OasWeb.Schema.SchemaUser do
     field :longitude, :float
     field :when, :string
     field :start_time, :string
+    # When the event ends, if it has an end time
+    field :end_time, :string
     # The moment the event starts (UTC), when it has a start time
     field :starts_at, :string
     field :booking_cutoff, :string
@@ -135,6 +137,7 @@ defmodule OasWeb.Schema.SchemaUser do
             longitude: booking.training_where.longitude,
             when: Map.get(booking, :when),
             start_time: booking.start_time || Map.get(training_where_time || %{}, :start_time, nil),
+            end_time: public_end_time(booking),
             booking_cutoff: Oas.Trainings.TrainingWhereTime.get_booking_cutoff(Map.get(booking, :attendance, []) |> List.first() |> case do
               nil -> nil
               x -> Map.get(x, :inserted_at)
@@ -300,6 +303,16 @@ defmodule OasWeb.Schema.SchemaUser do
     training.start_time || Map.get(training_where_time || %{}, :start_time, nil)
   end
 
+  # An event's own end time, or the venue's for that day when the event
+  # takes its start time from the venue too
+  defp public_end_time(%{end_time: end_time}) when not is_nil(end_time), do: end_time
+  defp public_end_time(%{start_time: start_time}) when not is_nil(start_time), do: nil
+  defp public_end_time(training) do
+    training_where_time = Oas.Trainings.TrainingWhereTime.find_training_where_time(training, training.training_where.training_where_time)
+
+    Map.get(training_where_time || %{}, :end_time, nil)
+  end
+
   # A member's own price for an event, and their booking of it if they have
   # one: the amount they paid when attending, otherwise what booking it
   # would cost them.
@@ -344,6 +357,7 @@ defmodule OasWeb.Schema.SchemaUser do
       longitude: training.training_where.longitude,
       when: training.when,
       start_time: public_start_time(training),
+      end_time: public_end_time(training),
       starts_at: case Oas.Trainings.TrainingWhereTime.starts_at(training, public_start_time(training)) do
         nil -> nil
         starts_at -> DateTime.to_iso8601(starts_at)
