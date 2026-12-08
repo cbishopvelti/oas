@@ -30,6 +30,7 @@ export const Home = () => {
         longitude,
         when,
         start_time,
+        end_time,
         starts_at,
         full,
         price,

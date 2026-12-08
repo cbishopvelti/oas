@@ -8,7 +8,7 @@ defmodule OasWeb.Schema.PublicNextTrainingTest do
   @query """
   query {
     public_next_training {
-      id where address latitude longitude when start_time starts_at full price
+      id where address latitude longitude when start_time end_time starts_at full price
       attendance_id inserted_by_member_id inserted_at booking_cutoff
     }
     public_config_config { show_next_training }
@@ -213,5 +213,34 @@ defmodule OasWeb.Schema.PublicNextTrainingTest do
     assert save.(%{"show_next_training" => false}) == false
     assert save.(%{"show_next_training" => true}) == true
     assert save.(%{}) == true
+  end
+
+  test "gives the event's end time, or the venue's when the event takes its times from the venue", ctx do
+    own = ctx.training.(%{when: Date.add(Date.utc_today(), 3), start_time: ~T[18:30:00], end_time: ~T[20:30:00]})
+    next = run()["public_next_training"]
+    assert next["id"] == own.id
+    assert next["start_time"] == "18:30:00"
+    assert next["end_time"] == "20:30:00"
+
+    Repo.delete!(own)
+    when_ = Date.add(Date.utc_today(), 3)
+    %Oas.Trainings.TrainingWhereTime{
+      training_where_id: ctx.venue.id,
+      day_of_week: Date.day_of_week(when_),
+      start_time: ~T[19:00:00],
+      end_time: ~T[21:00:00]
+    } |> Repo.insert!()
+    from_venue = ctx.training.(%{when: when_})
+    next = run()["public_next_training"]
+    assert next["id"] == from_venue.id
+    assert next["start_time"] == "19:00:00"
+    assert next["end_time"] == "21:00:00"
+
+    # An event with its own start time but no end time shows no end time
+    Repo.delete!(from_venue)
+    no_end = ctx.training.(%{when: when_, start_time: ~T[17:00:00]})
+    next = run()["public_next_training"]
+    assert next["id"] == no_end.id
+    assert next["end_time"] == nil
   end
 end
